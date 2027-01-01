@@ -111,11 +111,32 @@ def follow(slow, model, w):
         if not v.is_floating_point(): slow[k].copy_(v)
 
 
+def grow(small, big):
+    """Puts what a small note ear knows into a wider one: at first it says the same, the new channels have room to learn."""
+    d = big.state_dict(); c, w = small['first.weight'].shape[0], small['down.weight'].shape[0]; h, H, W = w // 2, d['down.weight'].shape[0] // 2, d['down.weight'].shape[0]
+    for k, v in small.items():
+        t = d[k]
+        if k.startswith('time.'):                                  # three gates, one under the other
+            for g in range(3):
+                if v.ndim == 2: t[g * H:g * H + h] = 0; t[g * H:g * H + h, :v.shape[1]] = v[g * h:g * h + h]
+                else: t[g * H:g * H + h] = v[g * h:g * h + h]
+        elif k == 'out.weight': t[:] = 0; t[:, :h] = v[:, :h]; t[:, H:H + h] = v[:, h:2 * h]; t[:, 2 * H:2 * H + w] = v[:, 2 * h:]
+        elif v.ndim == 4 and v.shape[1] not in (1, 27): n, m = v.shape[:2]; t[:n] = 0; t[:n, :m] = v
+        elif v.ndim: t[:v.shape[0]] = v
+        else: t.copy_(v)
+    big.load_state_dict(d); return big
+
+
 if __name__ == '__main__':
     what, folder, out, minutes = sys.argv[1], Path(sys.argv[2]), sys.argv[3], float(sys.argv[4]); torch.backends.cudnn.benchmark = True; rng = np.random.default_rng(0)
     rate, hop = (ears.RATE, ears.HOP) if what == 'notes' else (44100, 441); fps = rate / hop; X, Y = load(folder / 'learn', what); Xt, Yt = load(folder / 'test', what); Xr, Yr = load(folder / 'real-check', what) if list((folder / 'real-check').glob(what + '-*.npz')) else (None, None); print(len(X), 'pieces to learn from,', len(Xt), 'to test', flush=True)
     model = (ears.NoteEar if what == 'notes' else ears.DrumEar)().cuda(); print(sum(p.numel() for p in model.parameters()) / 1e6, 'million numbers'); resume = Path(out)
-    if '--on' in sys.argv: model.load_state_dict(torch.load(out, weights_only=True))
+    if '--on' in sys.argv:
+        d = torch.load(out, map_location='cpu', weights_only=True)
+        if what == 'notes': model = ears.NoteEar(*(d[k].shape[0] for k in ('first.weight', 'down.weight'))).cuda()
+        model.load_state_dict(d)
+    if '--grow' in sys.argv:                                       # --grow <small.pt> <channels> <wide>: a bigger ear that starts from a small one
+        g = sys.argv.index('--grow'); model = grow(torch.load(sys.argv[g + 1], map_location='cpu', weights_only=True), ears.NoteEar(int(sys.argv[g + 2]), int(sys.argv[g + 3]))).cuda(); print('grown to', sum(p.numel() for p in model.parameters()) / 1e6, 'million')
     opt = torch.optim.AdamW(model.parameters(), 2e-3 if '--on' not in sys.argv else 1e-3, weight_decay=1e-2, fused=True); sc = torch.amp.GradScaler('cuda'); B = 8 if what == 'notes' else 12; n = int((4 if what == "notes" else 6) * rate) // hop * hop; frames = n // hop + 1; t0 = last = time.time(); step = 0; best = 0; avg = []
     slow = {k: v.detach().clone() for k, v in model.state_dict().items()}
 

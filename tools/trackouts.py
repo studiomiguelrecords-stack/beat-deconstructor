@@ -2,6 +2,7 @@
     python trackouts.py <folder> [gigabytes at most]
     python trackouts.py pair <folder> <learn> <test> <weights.pt> <songs>
     python trackouts.py octaves <learn or test> <songs>        after pair
+    python trackouts.py left <folder> <learn> <songs>          after pair, before octaves
 The archive holds its files in no order, so sound and MIDI are matched later, by `pair`. Nothing else of the 104 GB stays on the disk."""
 import io, re, shutil, sys, tarfile, time, urllib.request
 from pathlib import Path
@@ -107,6 +108,36 @@ def right_octaves(folder, songs, part=0, of=1):
     print('bass parts %d, put right in %d; notes %d, moved %d' % tuple(n))
 
 
+def belongs(x, notes):
+    """Do sound and notes belong together? Asked of the sound alone: the partials of the written notes must rise when the notes start, more than
+    those of other pitches. So slow strings, pads and distorted guitars, which a young ear does not hear yet, are not lost to it."""
+    N, H = 4096, 256; y = np.pad(x, (N // 2, N)); S = np.abs(np.fft.rfft(y[np.arange(0, len(x), H)[:, None] + np.arange(N)[None]] * np.hanning(N))); L = np.log(S + 3e-4 * S.max()); w = int(.1 * RATE / H); ns = [q for q in notes if q[0] > .1][:60]
+
+    def rise(up, late):
+        v = []
+        for s, _, k in ns:
+            b = np.round(440 * 2 ** ((k + up - 69) / 12) * np.arange(1, 6) * N / RATE).astype(int); b = b[b < N // 2 - 2]; i = int((s + late) * RATE / H)
+            if len(b) > 1 and i >= w and i + w < len(L): v.append(np.clip(np.max([L[i + w, b + d] - L[i - w, b + d] for d in (-1, 0, 1)], 0), -3, 3).mean())
+        return np.mean(v) if len(v) > 2 else 0.
+    here, late = max((rise(0, d), d) for d in (0, .03, .06, .1, .15, .2)); all_ = [rise(u, late) for u in range(-24, 25)]
+    return bool(here > np.median(all_) + .4 and here > .85 * max(all_))
+
+
+def left_out(folder, learn, songs, part=0, of=1):
+    """Gives `learn` the set-aside pieces whose notes do belong to the sound. Pieces marked test stay out of it, and nothing is taken away."""
+    import json; box = []; n = [0, 0]; first = 830000000 + int(part) * 1000000
+    for f in sorted((Path(folder) / 'aside').glob('*-S??.npz'))[int(part)::int(of)]:
+        if f.name.startswith('test'): continue
+        m = Path(folder) / 'midi' / (f.stem + '.mid'); own = m.exists(); _, track, k = f.stem.split('-'); z = np.load(f); x = z['x']
+        try: q = notes_of(m if own else Path(songs) / (track + '.mid'), float(z['at']), None if own else int(k[1:]))
+        except Exception as e: print('  MIDI not read', m.name, type(e).__name__); continue
+        if not q or len(q) < 4: continue
+        n[0] += 1
+        if belongs(x.astype(np.float32) / 32000, q): box.append((x, json.dumps([(round(s, 4), round(e, 4), k) for s, e, k in q]), f.stem)); n[1] += 1
+    if box: np.savez_compressed(Path(learn) / f'notes-{first}.npz', x=np.stack([b[0] for b in box]), y=np.array([b[1] for b in box]), names=np.array([b[2] for b in box]))
+    print('left-out pieces %d, %d of them belong together' % tuple(n))
+
+
 def pair(folder, learn, test, weights, songs):
     """Matches sound and MIDI, and asks the ear whether they belong together: some instruments play an octave away from their MIDI.
     `songs` holds the whole MIDI of every song (<track>.mid), for parts whose own MIDI has not come yet.
@@ -155,6 +186,7 @@ def pair(folder, learn, test, weights, songs):
 
 if __name__ == '__main__' and sys.argv[1] == 'pair': pair(*sys.argv[2:7])
 elif __name__ == '__main__' and sys.argv[1] == 'octaves': right_octaves(*sys.argv[2:])
+elif __name__ == '__main__' and sys.argv[1] == 'left': left_out(*sys.argv[2:])
 elif __name__ == '__main__':
     out = Path(sys.argv[1]); most = float(sys.argv[2]) * 1e9 if len(sys.argv) > 2 else SIZE; (out / 'sound').mkdir(parents=True, exist_ok=True); (out / 'midi').mkdir(exist_ok=True); line = Line(most); parts = midis = 0; last = t0 = time.time()
     try:
