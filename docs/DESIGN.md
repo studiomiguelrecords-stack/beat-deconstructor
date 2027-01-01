@@ -28,3 +28,17 @@ All files of a song start on a bar line, so everything dropped at bar 1 lines up
 **Left out:** MuScriptor (stronger on full mixes by its makers' numbers; non-commercial, and its licence must be accepted by the user with an account).
 **Measured** on ten made-up songs with sounds it never learned from, whole chain, version 1 -> 2 (1 = perfect): kick .84 -> .98, snare .90 -> .99,
 hats .69 -> .84, percussion .05 -> .61, bass .96 -> .95, chords and melody .53 -> .77. Stems in dB: drums 16 -> 19, bass 21 -> 23, rest 9 -> 16. Not judged by ear yet.
+
+## Version 3 (1 January 2027)
+**Why:** the user found version 2 too slow and its notes hardly usable, instruments mixed up, and wanted to take only a part of a song and only some tracks.
+**Measured first:** version 2 took 185 s for a beat of 1:53 (split 83, drums 67, tempo 17, notes 12). On harder pieces, with sounds nearer to real beats, its notes scored only .27 to .52.
+**Own ears instead of Basic Pitch, the judge and the drum averages** (`ears.py`, `listen.py`): three small networks for notes, drum hits and the split of the drum stem,
+taught only on pieces that `tools/school.py` makes, so every note is known. They are ours, so they can be in this project.
+**The user chooses first:** a link is only looked at, then come In, Out and WAV / MIDI for each track. Of a page longer than half an hour only the part is downloaded.
+**For every DAW** (`midi.py`): one part is one track on one channel, MIDI and WAV start and end on bar lines, the part's name comes first in the file's name.
+**Effects are samples, not notes** (`fx.py`): sliding sounds, noise and lone shouts are found in the stems, cut out once however often they repeat, and their notes are left out of the MIDI.
+**A pitch meter checks the bass** (`settle` in `listen.py`): it puts right a wrong settled pitch, holds notes on and splits an 808 that is struck again. It hears about .1 s late, so starts stay with the ear.
+**Real trackouts** (`tools/trackouts.py`): Slakh2100 (Manilow et al., CC BY 4.0) is streamed and only a short piece of every part kept.
+**Tried and left out:** following a note's own envelope back to its start (worse on all three groups of test songs), YourMT3+ (worse on beats, bass weak), DrumSep (335 MB, slow, little better than version 2).
+**Learned the hard way:** a GTX 16 card makes NaN of half precision, so listening runs in full precision. A softmax share that has sunk to nothing gets no signal from a loss on the sound:
+`teach_cut.py` also teaches who owns each spot. Long training heats a laptop: `Cool` in `teach.py` holds the card near 78 C.

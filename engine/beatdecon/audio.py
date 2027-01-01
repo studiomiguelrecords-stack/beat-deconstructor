@@ -30,8 +30,8 @@ def run(args, timeout=None):
     return subprocess.run(args, stdin=subprocess.DEVNULL, capture_output=True, creationflags=NOWIN, timeout=timeout)
 
 
-def decode(path, sr=SR, channels=2):
-    r = run([tool('ffmpeg'), '-v', 'error', '-i', str(path), '-map', '0:a:0', '-ac', str(channels), '-ar', str(sr), '-f', 'f32le', '-'])
+def decode(path, sr=SR, channels=2, start=0., seconds=None):
+    r = run([tool('ffmpeg'), '-v', 'error'] + (['-ss', f'{start:.3f}'] if start > 0 else []) + (['-t', f'{seconds:.3f}'] if seconds else []) + ['-i', str(path), '-map', '0:a:0', '-ac', str(channels), '-ar', str(sr), '-f', 'f32le', '-'])
     x = np.nan_to_num(np.frombuffer(r.stdout, np.float32))
     if not len(x):
         raise Problem('This sound cannot be read: ' + (r.stderr.decode('utf8', 'replace').strip()[-160:] or 'it is empty'))
@@ -39,12 +39,17 @@ def decode(path, sr=SR, channels=2):
     return x.reshape(-1, channels) if channels > 1 else x
 
 
+def length(path):
+    """Seconds. Reads only the beginning of the file where it can."""
+    try: i = sf.info(str(path)); return i.frames / i.samplerate
+    except Exception: pass
+    m = re.search(rb'Duration: (\d+):(\d+):([\d.]+)', run([tool('ffmpeg'), '-hide_banner', '-i', str(path)]).stderr)
+    return int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3]) if m else len(decode(path, 8000, 1)) / 8000
+
+
 def save(path, x, sr=SR):
-    x = np.asarray(x, np.float32)
-    top = float(np.abs(x).max()) if x.size else 0
-    if top > 0.999:                    # 24 bit cannot hold it
-        x = x * (0.999 / top)
-    sf.write(str(path), x, sr, subtype='PCM_24')
+    """24 bit; a stem that is louder than 24 bit can hold is kept whole as 32 bit float, so the stems still add up to the song."""
+    x = np.asarray(x, np.float32); sf.write(str(path), x, sr, subtype='FLOAT' if x.size and np.abs(x).max() > .999 else 'PCM_24')
 
 
 def _hidden_ogg(path):

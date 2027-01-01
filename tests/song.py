@@ -7,17 +7,17 @@ from scipy.signal import fftconvolve
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / 'engine'), str(ROOT / 'tools')]
 from beatdecon.audio import SR, load
-from beatdecon.drums import NOTE
+from beatdecon.listen import NOTE
 from beatdecon.notes import track
 from beatdecon.sounds import trim
-import make_drums
+import shots
 PACKS = r'C:\Program Files\Image-Line\FL Studio 20\Data\Patches\Packs'
 _held = None
 
 
 def held():
     global _held, _learn
-    if _held is None: _learn, _held = make_drums.files(PACKS)
+    if _held is None: _learn, _held = shots.files(PACKS)
     return _held
 
 
@@ -73,13 +73,14 @@ def sampled(rng, learn):
     play.name = Path(path).stem; return play
 
 
-def rich_drums(seed, n, s, bars):
-    """Drums of every kind: loops of 1, 2 or 4 bars with small changes, rolls, triplets, swing, quiet strokes, percussion, crashes, a dirty bus."""
+def rich_drums(seed, n, s, bars, each=None):
+    """Drums of every kind: loops of 1, 2 or 4 bars with small changes, rolls, triplets, swing, quiet strokes, percussion, crashes, a dirty bus.
+    each: an empty dict, gets every drum alone; together they make the same sound."""
     rng = np.random.default_rng(seed + 9000); one = {}; learn = seed >= 1000; held()
     for c in ('kick', 'snare', 'closed', 'open', 'crash', 'perc'):
         fs = [f for f in held()[c] if zlib.crc32(str(f).encode()) % 3 > 0] + _learn[c] if learn else [f for f in held()[c] if zlib.crc32(str(f).encode()) % 3 == 0] or held()[c]
         while True:
-            x = make_drums.shot(fs[rng.integers(len(fs))])
+            x = shots.shot(fs[rng.integers(len(fs))])
             if x is not None and len(x) > 1000: break
         if seed >= 4000:                                             # to learn from: every sample in another pitch, colour and length, so there are thousands of them
             r = float(np.exp(rng.uniform(-.3, .3))); i = np.arange(0, len(x) - 1, r); x = np.interp(i, np.arange(len(x)), x).astype(np.float32)
@@ -113,7 +114,11 @@ def rich_drums(seed, n, s, bars):
             t = max(0, (r * G + k + (swing if k % 2 == 1 else 0)) * s + rng.normal() * hand)
             if any(a[1] == NOTE[c] and abs(a[0] - t) < .03 for a in truth[-40:]) or c == 'closed' and any(a[1] == 46 and abs(a[0] - t) < .03 for a in truth[-40:]): continue
             put(d, one[c] * v * gain[c], t, 1., pan.get(c, 0)); truth.append((t, NOTE[c], .1))
-    if rng.random() < .4: k = rng.uniform(1, 3); d = np.tanh(d * k) / k
+            if each is not None: put(each.setdefault(c, np.zeros_like(d)), one[c] * v * gain[c], t, 1., pan.get(c, 0))
+    if rng.random() < .4:
+        k = rng.uniform(1, 3); w = np.tanh(d * k) / k
+        for c in each or (): each[c] *= np.where(np.abs(d) > 1e-5, w / np.where(d == 0, 1, d), 1)
+        d = w
     return d.astype(np.float32), sorted(truth)
 
 
@@ -154,7 +159,7 @@ def make(seed, bars=8):
     n = int((bars * 16 * s + 1) * SR); parts = {}; truth = {}; one = {}
     for c in ('kick', 'snare', 'closed', 'open'):
         while True:
-            x = make_drums.shot(held()[c][rng.integers(len(held()[c]))])
+            x = shots.shot(held()[c][rng.integers(len(held()[c]))])
             if x is not None and len(x) > 1000: break
         m = int(.5 * SR); one[c] = x[:m] * np.minimum(1, np.linspace(6, 0, m))[:len(x[:m])]
     pat = {c: [] for c in one}

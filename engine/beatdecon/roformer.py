@@ -83,7 +83,7 @@ def load(path, device):
     w = torch.load(path, map_location='cpu', weights_only=True, mmap=True); w = w.get('state_dict', w); m = RoFormer(); m.load_state_dict(w, strict=True); return m.eval().to(device)
 
 
-def split(x, path, say=lambda s: None, overlap=2):
+def split(x, path, say=lambda s: None, overlap=1.25):
     """x: numpy (samples, 2) to {stem: numpy (samples, 2)}. Takes the graphics card when there is one with enough memory."""
     dev = 'cuda' if torch.cuda.is_available() and torch.cuda.mem_get_info()[0] > 2.2e9 else 'cpu'
     try: return _split(x, path, say, overlap, dev)
@@ -92,7 +92,7 @@ def split(x, path, say=lambda s: None, overlap=2):
 
 
 def _split(x, path, say, overlap, dev):
-    m = load(path, dev); t = torch.from_numpy(x.T.copy()).float(); n = t.shape[1]; step = SIZE // overlap; edge = SIZE - step
+    m = load(path, dev); t = torch.from_numpy(x.T.copy()).float(); n = t.shape[1]; step = int(SIZE / overlap) // HOP * HOP; edge = SIZE - step
     t = F.pad(t, (edge, edge + SIZE)); out = torch.zeros(len(STEMS), 2, n); total = torch.zeros(n); fade = SIZE // 10
     win = torch.ones(SIZE); r = torch.linspace(0, 1, fade + 1)[1:]; win[:fade] = r; win[-fade:] = r.flip(0)
     starts = list(range(0, n + edge, step))

@@ -114,10 +114,10 @@ def example(x, notes, part):
 
 def choices(x, notes, part, say=lambda s: None, count=8):
     """Nearest sounds, own and free ones mixed, best first."""
-    s, pitch = example(x, notes, part)
-    if s is None: return []
-    kind = part if part in DRUMS or part == 'bass' else 'tonal'; me = measure(s, 'drum')
-    if not me: return []
+    if not notes: return []
+    s, pitch = example(x, notes, part); kind = part if part in DRUMS or part == 'bass' else 'tonal'; me = measure(s, 'drum')
+    if not me:                                         # too quiet or too short to measure: a usual sound of that kind, so that no MIDI stays without one
+        usual = [c for c in json.loads((HERE / 'catalogue.json').read_text('utf8')) if c['kind'] == ('tonal' if kind == 'bass' else kind)]; me = {k: v for k, v in usual[len(usual) // 2].items() if k in ('colour', 'fade', 'seconds')}
     if kind in ('bass', 'tonal'): me['root'] = pitch
     pool = index(say) + json.loads((HERE / 'catalogue.json').read_text('utf8')); found = []
     for c in pool:
@@ -148,7 +148,7 @@ def bring(choice, folder, part):
             src = tmp
         else:
             if fetch.kind(choice['link']) != 'media': raise Problem('Use the link of a sound on Freesound, YouTube or SoundCloud.')
-            src, info = fetch.download(choice['link'], longest=60); use, words = fetch.licence(info); tmp = src.parent
+            src, info, _ = fetch.download(choice['link'], longest=60); use, words = fetch.licence(info); tmp = src.parent
             choice.update(name=info.get('title') or 'Sound', use=use, licence=words, author=info.get('uploader') or '')
         x = trim(load(src), 8.)
         if x is None: raise Problem('This sound is silent.')

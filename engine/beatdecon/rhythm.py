@@ -156,7 +156,8 @@ def _hook(loud, low, voc, chroma, phrase):
     return next(i for i, v in zip(st, sc) if v >= top - .12)
 
 
-def analyze_audio(x):
+def analyze_audio(x, song=True):
+    """song=False: only tempo, bar 1 and key."""
     dur = len(x) / SR
     b, fr = _bands(x)
     logb = np.log1p(b / (np.percentile(b.sum(1), 90) * 1e-4 + 1e-9))
@@ -187,6 +188,9 @@ def analyze_audio(x):
     bar = int(np.argmax([s[p::4].mean() for p in range(4)]))
     t0 = raw + bar * per + ONSET_LAG
     t0 -= 4 * per * np.floor(t0 / (4 * per))
+
+    if not song:
+        key, cam, kconf = _key(ch); return dict(dur=dur, bpm=round(bpm, 3), t0=float(t0), steady=round(float(steady), 3), key=key)
 
     # one row of features per bar
     bars = max(1, int((dur - t0) / (4 * per)))

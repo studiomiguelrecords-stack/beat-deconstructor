@@ -19,7 +19,7 @@ try {
     $card = [bool] (Get-Command nvidia-smi.exe -ErrorAction SilentlyContinue)
     Write-Host "`nBeat Deconstructor setup`n"
     Write-Host "Folder: $To"
-    Write-Host ("Downloads about {0} GB from the makers' own pages: Python, PyTorch, yt-dlp, ffmpeg and the BS-RoFormer SW splitter model." -f $(if ($card) { '4' } else { '1.5' }))
+    Write-Host ("Downloads about {0} GB from the makers' own pages: Python, PyTorch, yt-dlp, ffmpeg, deno and the BS-RoFormer SW splitter model." -f $(if ($card) { '4' } else { '1.5' }))
     Write-Host 'The makers of the splitter model state no licence for it. Use it for yourself; do not sell it or pass it on.'
     Write-Host $(if ($card) { 'NVIDIA card found: it will be used when it has enough free memory.' } else { 'No NVIDIA card found: it works, but takes about 12 minutes for every minute of music.' })
     if (-not $Yes -and (Read-Host "`nContinue? (y/n)") -notmatch '^[yY]') { Write-Host 'Nothing was changed.'; exit 1 }
@@ -28,6 +28,7 @@ try {
 
     Write-Host "`n1/5 Engine"
     Copy-Item "$PSScriptRoot\engine\run.py", "$PSScriptRoot\engine\requirements.txt", "$PSScriptRoot\engine\beatdecon" $To -Recurse -Force
+    'drums.py', 'drums.npz', 'judge.py', 'judge.npz' | ForEach-Object { Remove-Item "$To\beatdecon\$_" -Force -ErrorAction SilentlyContinue }      # left from version 2
     if (-not (Test-Path "$To\sound folders.txt")) { Copy-Item "$PSScriptRoot\engine\sound folders.txt" $To }
 
     Write-Host '2/5 Python and PyTorch (the biggest part: 10 to 20 minutes, often with nothing moving here)'
@@ -37,15 +38,21 @@ try {
     if (-not (Test-Path $python)) { Invoke-Uv venv --quiet --seed --python 3.12 --managed-python "$To\env" }
     Invoke-Pip --index-url "https://download.pytorch.org/whl/$(if ($card) { 'cu126' } else { 'cpu' })" 'torch==2.14.1'
     Invoke-Pip -r "$To\requirements.txt"
-    Invoke-Pip --no-deps 'basic-pitch==0.4.0'
 
-    Write-Host '3/5 yt-dlp and ffmpeg'
+    Write-Host '3/5 yt-dlp, ffmpeg and deno'
     $y = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download'
     Get-Web "$y/yt-dlp.exe" "$tmp\yt-dlp.exe"; Get-Web "$y/SHA2-256SUMS" "$tmp\y.sum"; Test-Sum "$tmp\yt-dlp.exe" "$tmp\y.sum" 'yt-dlp.exe'; Copy-Item "$tmp\yt-dlp.exe" "$To\bin" -Force
     if (-not (Test-Path "$To\bin\ffmpeg.exe")) {
         $f = 'https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest'; $z = 'ffmpeg-master-latest-win64-gpl.zip'
         Get-Web "$f/$z" "$tmp\$z"; Get-Web "$f/checksums.sha256" "$tmp\f.sum"; Test-Sum "$tmp\$z" "$tmp\f.sum" $z; Expand-Archive "$tmp\$z" "$tmp\ffmpeg" -Force
         Get-ChildItem "$tmp\ffmpeg" -Recurse -Include ffmpeg.exe, ffprobe.exe | Copy-Item -Destination "$To\bin" -Force
+    }
+
+    if (-not (Test-Path "$To\bin\js\deno.exe")) {                     # helps when YouTube refuses the first try
+        $j = 'https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip'
+        Get-Web $j "$tmp\deno.zip"; Get-Web "$j.sha256sum" "$tmp\j.sum"
+        if ((Get-Content "$tmp\j.sum" -Raw) -notmatch (Get-Sum "$tmp\deno.zip")) { throw 'deno did not arrive whole. Run Setup again.' }
+        Expand-Archive "$tmp\deno.zip" "$To\bin\js" -Force
     }
 
     Write-Host '4/5 Splitter model (700 MB)'

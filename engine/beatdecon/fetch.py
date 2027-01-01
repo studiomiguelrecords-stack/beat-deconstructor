@@ -1,8 +1,8 @@
 """Links. YouTube and SoundCloud through yt-dlp. A Spotify link only gives the song's name: its sound is protected and is left alone."""
-import html, json, os, re, shutil, subprocess, tempfile, urllib.request
+import hashlib, html, json, os, re, shutil, subprocess, tempfile, time, urllib.request
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
-from .audio import NOWIN, Problem, run, tool
+from .audio import ENGINE, NOWIN, Problem, length, run, tool
 
 LONGEST = 15 * 60
 
@@ -22,8 +22,11 @@ def kind(text):
     raise Problem('This link is not from YouTube, SoundCloud or Spotify.')
 
 
-def _common():
-    return [tool('yt-dlp'), '--ignore-config', '--no-playlist', '--no-warnings', '--encoding', 'utf-8',
+JS = ENGINE / 'bin' / 'js' / 'deno.exe'             # only for a second try: it makes every page 2 to 3 seconds slower
+
+
+def _common(js=False):
+    return [tool('yt-dlp'), *(['--js-runtimes', f'deno:{JS}'] if js and JS.is_file() else []), '--ignore-config', '--no-playlist', '--no-warnings', '--encoding', 'utf-8',
             '--ffmpeg-location', os.path.dirname(tool('ffmpeg'))]
 
 
@@ -72,35 +75,66 @@ def candidates(name, n=5):
     return out
 
 
-def download(link, say=lambda share, text: None, longest=LONGEST):
-    """(path of the sound in a temporary folder, page info). The caller removes the folder."""
-    r = run(_common() + ['-j', '--playlist-items', '1', '--', link], timeout=120)
-    lines = r.stdout.decode('utf8', 'replace').splitlines()
-    if r.returncode or not lines:
-        raise Problem(_reason(r.stderr))
-    info = json.loads(lines[0])
-    if info.get('is_live'):
-        raise Problem('A live broadcast cannot be used.')
-    if (info.get('duration') or 0) > longest:
-        raise Problem(f'This is longer than {longest // 60} minutes. Use one song.')
-    work = Path(tempfile.mkdtemp(prefix='beatdecon-'))
+def start_of(link):
+    """A link that was shared 'at this moment' carries its own in point."""
+    m = re.search(r'[?&#](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?(?:&|$)', link); return sum(int(v or 0) * k for v, k in zip(m.groups(), (3600, 60, 1))) if m else 0
+
+
+def _note(link): return Path(tempfile.gettempdir()) / f'beatdecon-page-{hashlib.sha1(link.encode()).hexdigest()[:16]}.json'
+
+
+def page(link, js=False):
+    """What yt-dlp knows about the page. Kept for half an hour, so that looking first costs nothing later."""
+    f = _note(link)
     try:
-        (work / 'page.json').write_text(json.dumps(info), 'utf8')
-        p = subprocess.Popen(_common() + ['--load-info-json', str(work / 'page.json'), '-f', 'ba/b', '--newline', '--progress',
-                             '--progress-template', 'download:%(progress._percent_str)s', '-o', str(work / 'sound.%(ext)s')],
-                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, creationflags=NOWIN)
-        said = b''
-        for line in p.stdout:
-            said += line
-            m = re.fullmatch(rb'\s*([\d.]+)%\s*', line)
-            if m: say(float(m[1]) / 100, 'Downloading')
-        got = [f for f in work.iterdir() if f.name.startswith('sound.') and f.suffix != '.part']
-        if p.wait() or not got:
-            raise Problem(_reason(said))
-        return got[0], info
+        if time.time() - f.stat().st_mtime < 1800: return json.loads(f.read_text('utf8'))
+    except (OSError, ValueError): pass
+    for js in (js, True):
+        r = run(_common(js) + ['-j', '--playlist-items', '1', '--', link], timeout=120); lines = r.stdout.decode('utf8', 'replace').splitlines()
+        if js or not r.returncode and lines or re.search(rb'(?i)private|removed|terminated|404', r.stderr): break
+    if r.returncode or not lines: raise Problem(_reason(r.stderr))
+    info = json.loads(lines[0])
+    if info.get('is_live'): raise Problem('A live broadcast cannot be used.')
+    try: f.write_text(json.dumps(info), 'utf8')
+    except OSError: pass
+    return info
+
+
+def _get(info, work, say, more=()):
+    (work / 'page.json').write_text(json.dumps(info), 'utf8')
+    p = subprocess.Popen(_common() + ['--load-info-json', str(work / 'page.json'), '-f', 'ba/b', '-N', '4', '--newline', '--progress', *more,
+                         '--progress-template', 'download:%(progress._percent_str)s', '-o', str(work / 'sound.%(ext)s')], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, creationflags=NOWIN)
+    said = b''
+    for line in p.stdout:
+        said += line; m = re.fullmatch(rb'\s*([\d.]+)%\s*', line)
+        if m: say(float(m[1]) / 100, 'Downloading')
+    got = [f for f in work.iterdir() if f.name.startswith('sound.') and f.suffix != '.part']
+    return (None if p.wait() or not got else got[0]), said
+
+
+def download(link, say=lambda share, text: None, longest=LONGEST, part=None):
+    """(path of the sound in a temporary folder, page info, second of the song where the file begins). The caller removes the folder.
+    part: (from, to or None) in seconds. Of a long page only that part is downloaded; a short song is fetched whole, which is faster, and cut here."""
+    info = page(link); total = float(info.get('duration') or 0); a, b = part or (0, None); b = min(b or total or a + longest, total or 1e9)
+    if total and a >= total - 1: raise Problem('The in point is after the end of the song.')
+    if (b - a if part else total) > longest: raise Problem(f'This is longer than {longest // 60} minutes. Choose a part of it with In and Out.')
+    work = Path(tempfile.mkdtemp(prefix='beatdecon-')); said = b''
+    clean = lambda: [q.unlink() for q in work.glob('sound.*')]
+    try:
+        for turn in range(4):                                          # YouTube now and then refuses a good request and takes the next one
+            if turn: clean(); time.sleep(1.5 * turn); say(.05, 'Trying again')
+            if turn in (1, 3): _note(link).unlink(missing_ok=True); info = page(link, True)
+            if part and total > 1800 and b - a < .5 * total and turn < 3:
+                say(.05, 'Downloading only your part'); want = [max(0., a - 3), min(total, b + 2)]; f, said = _get(info, work, say, ['--download-sections', f'*{want[0]:.2f}-{want[1]:.2f}'])
+                if f: long = length(f); first = want[1] - long          # it ends where it should, and begins where the page's sound could be cut
+                if f and -.3 < want[0] - first < 12: return f, info, max(0., first)
+                continue
+            f, said = _get(info, work, say)
+            if f: return f, info, 0.
+            if b'403' not in said and b'timed out' not in said and b'reset' not in said and turn: break
+        _note(link).unlink(missing_ok=True); raise Problem(_reason(said))
     except BaseException:
-        shutil.rmtree(work, ignore_errors=True)
-        raise
+        shutil.rmtree(work, ignore_errors=True); raise
 
 
 def licence_of(text):

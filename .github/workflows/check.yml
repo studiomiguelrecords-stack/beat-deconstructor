@@ -1,0 +1,43 @@
+# Runs on GitHub's computers: builds the plugin, and sets everything up on a Windows that has never seen it.
+name: check
+on:
+  workflow_dispatch:
+  push:
+    branches: [test-3]
+permissions:
+  contents: read
+jobs:
+  plugin:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: powershell
+        run: .\plugin\scripts\build.ps1 -BuildDir C:\b
+      - name: Validate at level 8
+        shell: powershell
+        run: |
+          curl.exe -fsSL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip
+          Expand-Archive pv.zip pv
+          .\pv\pluginval.exe --strictness-level 8 --validate-in-process --skip-gui-tests --validate "C:\b\BeatDeconstructor_artefacts\Release\VST3\Beat Deconstructor.vst3" | Tee-Object pv.log
+          if (-not (Select-String -Quiet 'SUCCESS' pv.log)) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin
+          path: |
+            C:\b\BeatDeconstructor_artefacts\Release\VST3
+            C:\b\BeatDeconstructor_artefacts\Release\Standalone
+  fresh-pc:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup, as a new user runs it
+        shell: powershell
+        run: .\setup.ps1 -Yes -NoPlugin -To D:\engine
+      - name: A whole song from file to stems and MIDI
+        shell: powershell
+        run: |
+          & D:\engine\env\Scripts\python.exe tests\fresh_pc.py D:\engine D:\songs
+          exit $LASTEXITCODE

@@ -52,7 +52,7 @@ int main (int n, char** a)
     {
         const double len = p.song->loopTo - p.song->loopFrom; p.player.seek (p.song->loopTo - 0.7); pump (200); p.player.play (true); listen (p, 44100, 1.5); const double want2 = p.song->loopFrom + 0.8;
         check (std::abs (p.player.position() - want2) < 0.3 && p.player.isPlaying(), "the loop goes round: at " + juce::String (p.player.position(), 2) + ", expected " + juce::String (want2, 2) + " of " + juce::String (len, 2));
-        check (p.song->folder.getChildFile ("Loop/All parts.mid").existsAsFile(), "loop MIDI is there");
+        check (juce::File (p.song->allLoopMidi).existsAsFile(), "loop MIDI is there"); for (auto& q : p.song->parts) check (juce::File (q.midi).existsAsFile() && juce::File (q.stem).existsAsFile(), q.id + " has its files");
     }
     p.setLoop (false); p.setAll (true); check (p.allNew(), "new beat on"); pump (200); check (listen (p, 44100, 0.5).getMagnitude (0, 20000) > 0.001f, "new beat is heard"); p.setAll (false); check (! p.allNew(), "original on"); p.player.play (false);
 
@@ -63,12 +63,24 @@ int main (int n, char** a)
     std::unique_ptr<juce::AudioProcessorEditor> e (p.createEditor()); for (auto& q : p.song->parts) p.setHeard (q.id, true, q.id == "kick" || q.id == "hats"); picture (*e, out.getChildFile ("2 song.png"));
     e->setSize (860, 480); picture (*e, out.getChildFile ("3 small.png")); e->setSize (980, 720);
 
+    { const auto all = p.song->samples(); const auto to = p.song->saveSamples (out); const auto got2 = to.findChildFiles (juce::File::findFiles, true, "*.wav"); check (! all.empty() && to.isDirectory() && got2.size() == (int) all.size(), "download all samples: " + juce::String ((int) p.song->clips.size()) + " effects, " + juce::String (got2.size()) + " files of " + juce::String ((int) all.size())); if (to.isAChildOf (out)) to.deleteRecursively(); }
+    for (auto& q : p.song->parts) if (! q.notes.empty()) check (juce::File (q.soundFile).existsAsFile(), q.id + " has a sample for its MIDI: " + q.soundName);
+
     // The engine, through the plugin
     const auto before = p.song->parts[0].soundName; p.start ({ "use", song.getFullPathName(), "kick", before == p.song->parts[0].choices[2].name ? "0" : "2" }); check (p.busy, "engine starts"); pump (700); picture (*e, out.getChildFile ("4 busy.png"));
     for (int i = 0; i < 60 && p.busy; ++i) pump (500);
     check (! p.busy && ! p.problem && p.song->parts[0].soundName != before, "another kick: " + before + " -> " + p.song->parts[0].soundName + " (" + p.message + ")");
     p.start ({ "make", "nonsense" }); for (int i = 0; i < 40 && p.busy; ++i) pump (250); check (p.problem, "a wrong link says: " + p.message);
     p.start ({ "make", song.getChildFile ("Original.wav").getFullPathName() }); pump (3500); const auto t = juce::Time::getMillisecondCounter(); p.cancel(); check (! p.busy && juce::Time::getMillisecondCounter() - t < 3000, "Stop stops the engine"); pump (300);
+    p.look (song.getChildFile ("Original.wav").getFullPathName()); for (int i = 0; i < 60 && p.busy; ++i) pump (250);
+    check (p.pending != nullptr && std::abs (p.pending->seconds - p.song->seconds) < 0.1, "looking first gives the length"); if (p.pending == nullptr) return 1;
+    p.pending->from = 5; p.pending->to = 15; for (auto& w : p.wants) w.wav = w.midi = false; p.makePending(); check (p.problem && ! p.busy, "no track chosen says: " + p.message);
+    for (auto& w : p.wants) { const juce::String id (w.id); w.midi = id == "kick" || id == "other"; w.wav = id == "other"; }
+    p.sendChangeMessage(); pump (100); e->setSize (980, 720); picture (*e, out.getChildFile ("6 setup.png")); e->setSize (860, 480); picture (*e, out.getChildFile ("7 setup small.png")); e->setSize (980, 720);
+    { juce::MemoryBlock s2; p.getStateInformation (s2); Processor q; q.setStateInformation (s2.getData(), (int) s2.getSize()); check (! q.wants[1].midi && q.wants[7].wav && ! q.wants[0].wav, "the choice of tracks is remembered"); }
+    const auto firstSong = p.song->folder; p.makePending(); for (int i = 0; i < 600 && p.busy; ++i) pump (250);
+    check (! p.problem && p.song->folder != firstSong && p.song->seconds > 9.9 && p.song->seconds < 14.0 && p.song->parts.size() == 2, "ten seconds, kick and melody only: " + juce::String (p.song->seconds, 1) + " s, " + juce::String ((int) p.song->parts.size()) + " parts (" + p.message + ")");
+    for (auto& q : p.song->parts) check (q.wantsWav == (q.id == "other") && juce::File (q.midi).existsAsFile(), q.id + " as chosen"); picture (*e, out.getChildFile ("8 part.png")); if (p.song->folder != firstSong) p.song->folder.deleteRecursively(); p.openSong (firstSong);
     p.candidates = { { "Artist - A Song (Official Audio)", "Artist", "https://www.youtube.com/watch?v=x", "YouTube", 184 }, { "A Song", "Somebody", "https://soundcloud.com/x/y", "SoundCloud", 190 } }; p.sendChangeMessage(); picture (*e, out.getChildFile ("5 choose.png"));
     p.start ({ "make", "nonsense" }); e.reset();            // closing the window while it works
     std::cout << (bad ? "FAILED " : "all fine ") << bad << std::endl; return bad;

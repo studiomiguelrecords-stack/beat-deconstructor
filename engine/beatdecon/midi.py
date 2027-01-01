@@ -1,8 +1,8 @@
-"""MIDI files. Sure notes on channel 1, doubtful ones on channel 2."""
+"""MIDI files that open the same way in every DAW."""
 import mido
 from .audio import SR
 
-DOUBT, PPQ = .35, 960
+DOUBT, PPQ = .35, 480
 
 
 def events(notes, bpm):
@@ -18,16 +18,23 @@ def events(notes, bpm):
     return sorted(ev)
 
 
-def _track(name, notes, bpm):
-    t = mido.MidiTrack([mido.MetaMessage('track_name', name=name)]); now = 0
-    for a, on, ch, p, v in events(notes, bpm):
-        t.append(mido.Message('note_on' if on else 'note_off', channel=ch, note=p, velocity=v, time=a - now)); now = a
-    return t
+def _head(bpm): return [mido.MetaMessage('set_tempo', tempo=mido.bpm2tempo(bpm)), mido.MetaMessage('time_signature', numerator=4, denominator=4)]
 
 
-def write(path, parts, bpm):
-    """parts: {name: notes}"""
-    m = mido.MidiFile(type=1, ticks_per_beat=PPQ)
-    m.tracks.append(mido.MidiTrack([mido.MetaMessage('set_tempo', tempo=mido.bpm2tempo(bpm)), mido.MetaMessage('time_signature', numerator=4, denominator=4)]))
-    for name, notes in parts.items(): m.tracks.append(_track(name, notes, bpm))
+def _track(name, notes, bpm, long, ch, head=()):
+    """long: the clip ends here, on a bar line, also when the last bars are empty."""
+    t = mido.MidiTrack([mido.MetaMessage('track_name', name=name), *head]); now = 0; end = int(round(long * bpm / 60 * PPQ))
+    for a, on, _, p, v in events(notes, bpm): a = min(a, end); t.append(mido.Message('note_on' if on else 'note_off', channel=ch, note=p, velocity=v, time=a - now)); now = a
+    t.append(mido.MetaMessage('end_of_track', time=end - now)); return t
+
+
+def one(path, part, notes, bpm, long):
+    """One part, one track, one channel: every DAW makes exactly one clip of it, FL Studio one channel."""
+    m = mido.MidiFile(type=0, ticks_per_beat=PPQ); m.tracks.append(_track(part.capitalize(), notes, bpm, long, 0, _head(bpm))); m.save(str(path))
+
+
+def all_(path, parts, bpm, long):
+    """parts: {name: notes}. Every part is its own track on its own channel, because some DAWs sort by track and some by channel."""
+    m = mido.MidiFile(type=1, ticks_per_beat=PPQ); names = list(parts)
+    for i, p in enumerate(names): m.tracks.append(_track(p.capitalize(), parts[p], bpm, long, i, _head(bpm) if i == 0 else ()))
     m.save(str(path))
