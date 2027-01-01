@@ -2,7 +2,7 @@
 Paste a link or drop a song. You get stems, MIDI for each stem and sounds to replace the originals.
 
 ## Start
-Windows 10 or 11, 64 bit, 10 GB free. An NVIDIA card with 4 GB or more makes it much faster (about 10 times).
+Windows 10 or 11, 64 bit, 10 GB free. An NVIDIA card with 4 GB or more makes it much faster (about 8 times in our test).
 
 1. Download the zip from [Releases](../../releases/latest) and unpack it.
 2. Close your DAW and double-click `Setup.cmd`. It fetches up to 4 GB once, then Windows asks for permission to install the plugin.
