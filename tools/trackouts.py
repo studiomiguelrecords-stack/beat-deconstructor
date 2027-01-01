@@ -1,6 +1,7 @@
 """Streams the real trackouts of Slakh2100 (Manilow et al., CC BY 4.0) and keeps one short piece of every part, with the notes that were played.
     python trackouts.py <folder> [gigabytes at most]
     python trackouts.py pair <folder> <learn> <test> <weights.pt> <songs>
+    python trackouts.py octaves <learn or test> <songs>        after pair
 The archive holds its files in no order, so sound and MIDI are matched later, by `pair`. Nothing else of the 104 GB stays on the disk."""
 import io, re, shutil, sys, tarfile, time, urllib.request
 from pathlib import Path
@@ -64,6 +65,48 @@ def notes_of(path, a, number=None):
     return sorted((s - a, e - a, k) for s, e, k in out if s < a + LONG and e > a and e - s > .02)
 
 
+def _partials(x, s, e, k, hs):
+    """How strong the partials hs of pitch k are in the note from s to e, and the strongest of all."""
+    w = x[int((s + .04) * RATE):int(min(e + .05, s + .5) * RATE)]
+    if len(w) < 2000: return None
+    n = 32768; S = np.abs(np.fft.rfft(w * np.hanning(len(w)), n)); f = 440 * 2 ** ((k - 69) / 12); out = []
+    for h in hs: d = max(f * h * .02, min(RATE / len(w), f * .2)); out.append(S[max(0, int((f * h - d) * n / RATE)):int((f * h + d) * n / RATE) + 2].max())
+    return np.array(out), S.max()
+
+
+def octaves(x, notes):
+    """A bass sampler plays what is below its range an octave higher, and the MIDI does not say so. A sound that has only the even partials of
+    the written pitch is an octave above it. Each pitch is decided by all its notes. Returns (notes, how many were put right)."""
+    ns = [list(q) for q in notes]; moved = 0
+    for _ in range(2):
+        v = {}
+        for s, e, k in ns:
+            r = _partials(x, s, e, k, (1, 3, 5, 2, 4, 6))
+            if r and r[1] > 1e-3 and r[0][3:].max() > .05 * r[1]: v.setdefault(k, []).append(r[0][:3].max() < .063 * r[0][3:].max())         # 24 dB
+        up = {k for k, q in v.items() if np.mean(q) > .6}
+        if not up: break
+        up |= {k for _, _, k in ns if k < max(up) and np.mean(v.get(k, [1])) > .3}
+        for q in ns:
+            if q[2] in up: q[2] += 12; moved += 1
+    return sorted(tuple(q) for q in ns), moved
+
+
+def right_octaves(folder, songs, part=0, of=1):
+    """Puts the written octave right in the bass parts of stored pieces. What was written before stays in the file as y0."""
+    import json, warnings; warnings.filterwarnings('ignore'); import pretty_midi
+    n = [0, 0, 0, 0]
+    for f in sorted(Path(folder).glob('notes-8' + '[0-9]' * 8 + '.npz'))[int(part)::int(of)]:
+        z = np.load(f); d = {k: z[k] for k in z.files}; z.close()
+        if 'y0' in d: continue
+        y = list(d['y'])
+        for j, name in enumerate(d['names']):
+            _, track, k = str(name).split('-'); i = pretty_midi.PrettyMIDI(str(Path(songs) / (track + '.mid'))).instruments[int(k[1:]):int(k[1:]) + 1]
+            if not i or i[0].is_drum or not 32 <= i[0].program < 40: continue
+            q, m = octaves(d['x'][j].astype(np.float32) / 32000, json.loads(str(y[j]))); y[j] = json.dumps(q); n[0] += 1; n[1] += m > 0; n[2] += len(q); n[3] += m
+        t = f.with_name(f.name + '.part.npz'); np.savez_compressed(t, **dict(d, y=np.array(y), y0=d['y'])); t.replace(f)
+    print('bass parts %d, put right in %d; notes %d, moved %d' % tuple(n))
+
+
 def pair(folder, learn, test, weights, songs):
     """Matches sound and MIDI, and asks the ear whether they belong together: some instruments play an octave away from their MIDI.
     `songs` holds the whole MIDI of every song (<track>.mid), for parts whose own MIDI has not come yet.
@@ -111,6 +154,7 @@ def pair(folder, learn, test, weights, songs):
 
 
 if __name__ == '__main__' and sys.argv[1] == 'pair': pair(*sys.argv[2:7])
+elif __name__ == '__main__' and sys.argv[1] == 'octaves': right_octaves(*sys.argv[2:])
 elif __name__ == '__main__':
     out = Path(sys.argv[1]); most = float(sys.argv[2]) * 1e9 if len(sys.argv) > 2 else SIZE; (out / 'sound').mkdir(parents=True, exist_ok=True); (out / 'midi').mkdir(exist_ok=True); line = Line(most); parts = midis = 0; last = t0 = time.time()
     try:

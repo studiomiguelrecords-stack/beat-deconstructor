@@ -39,6 +39,7 @@ taught only on pieces that `tools/school.py` makes, so every note is known. They
 **Effects are samples, not notes** (`fx.py`): sliding sounds, noise and lone shouts are found in the stems, cut out once however often they repeat, and their notes are left out of the MIDI.
 **A pitch meter checks the bass** (`settle` in `listen.py`): it puts right a wrong settled pitch, holds notes on and splits an 808 that is struck again. It hears about .1 s late, so starts stay with the ear.
 **Real trackouts** (`tools/trackouts.py`): Slakh2100 (Manilow et al., CC BY 4.0) is streamed and only a short piece of every part kept.
-**Tried and left out:** following a note's own envelope back to its start (worse on all three groups of test songs), YourMT3+ (worse on beats, bass weak), DrumSep (335 MB, slow, little better than version 2).
+**Tried and left out:** following a note's own envelope back to its start (worse on all three groups of test songs), YourMT3+ (worse on beats, bass weak), DrumSep (335 MB, slow, little better than version 2),
+ByteDance's piano transcriber (.60 on mixed real parts against .84 for our ear; equal, .95, on pianos).
 **Learned the hard way:** a GTX 16 card makes NaN of half precision, so listening runs in full precision. A softmax share that has sunk to nothing gets no signal from a loss on the sound:
 `teach_cut.py` also teaches who owns each spot. Long training heats a laptop: `Cool` in `teach.py` holds the card near 78 C.

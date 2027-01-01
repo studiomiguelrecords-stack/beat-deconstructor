@@ -1,5 +1,12 @@
 #include "Processor.h"
 
+/// FL Studio's playlist takes no MIDI, its channels do.
+static juce::String howToDrag()
+{
+    if (juce::PluginHostType().isFruityLoops()) return "Drag WAV onto the playlist at bar 1, MIDI onto a channel in the channel rack.";
+    return "Drag WAV, MIDI or sounds into your DAW at bar 1, or open the session in REAPER.";
+}
+
 std::unique_ptr<Song> Song::read (const juce::File& folder)
 {
     const auto j = juce::JSON::parse (folder.getChildFile ("song.json"));
@@ -124,7 +131,7 @@ void Processor::heard (int number, const juce::var& v)
     if (v.hasProperty ("error")) { answered = true; problem = true; message = v["error"].toString(); }
     if (v.hasProperty ("done"))
     {
-        answered = true; const auto d = v["done"]; message = d["note"].toString().isNotEmpty() ? d["note"].toString() : "Done. Drag WAV, MIDI or sounds into your DAW at bar 1.";
+        answered = true; const auto d = v["done"]; message = d["note"].toString().isNotEmpty() ? d["note"].toString() : "Done. " + howToDrag();
         if (d.hasProperty ("folder")) { pending.reset(); openSong (juce::File (d["folder"].toString())); }
         if (d.hasProperty ("look"))
         {
@@ -153,7 +160,7 @@ void Processor::openSong (const juce::File& folder)
     auto s = Song::read (folder);
     if (s == nullptr) { problem = true; message = "This song folder can't be read: " + folder.getFullPathName(); sendChangeMessage(); return; }
     if (song == nullptr || song->folder != folder) { player.play (false); player.setLines ({}); player.setLoop (0, 0); looping = false; player.seek (0); off.clear(); newer.clear(); }
-    if (! busy) { problem = false; message = "Drag WAV, MIDI or sounds into your DAW at bar 1, or open the session in REAPER."; }
+    if (! busy) { problem = false; message = howToDrag(); }
     song = std::move (s); { const juce::ScopedLock l (stateLock); savedFolder = folder.getFullPathName(); }
     refreshPlayer(); setLoop (looping);
 }

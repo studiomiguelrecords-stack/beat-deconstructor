@@ -25,7 +25,10 @@ Windows may warn about an unknown publisher, because the files are not signed. T
 **Samples:** a siren, a riser or a shout is no note, so it is cut out as a sample: drag it from the strip at the bottom. **Download all samples** copies every sound into your Downloads folder: these effects, the song's own drums and the sound for each MIDI part.
 
 **Into your DAW:** set the project to the BPM shown, then drag **WAV**, **MIDI** or **Sound** of a part to bar 1, or **All WAV** / **All MIDI**. All files start on a bar line and have the same length.
-Every MIDI file is one track on one channel, so FL Studio and Ableton Live each make one clip of it. In Ableton you can also drag from the song's folder. For REAPER press **Open in REAPER**.
+Every MIDI file is one track on one channel, so each makes one clip.
+- **FL Studio** (tested in FL 20): drag **WAV** onto the playlist. Drag **MIDI** onto a channel in the channel rack; the playlist does not take MIDI. For all parts at once: File > Import > MIDI file, then **All parts** from the song's `MIDI` folder. Tempo and track names come along.
+- **Ableton Live** (not tested by us): you can also drag from the song's folder.
+- **REAPER**: press **Open in REAPER**.
 
 Orange notes are doubtful: check them by ear.
 Songs are saved in `Music\Beat Deconstructor`. `Sources.csv` in `New sounds` says where each sound came from and its licence. NOT CLEARED means: don't release it.

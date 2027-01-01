@@ -113,20 +113,23 @@ def follow(slow, model, w):
 
 if __name__ == '__main__':
     what, folder, out, minutes = sys.argv[1], Path(sys.argv[2]), sys.argv[3], float(sys.argv[4]); torch.backends.cudnn.benchmark = True; rng = np.random.default_rng(0)
-    rate, hop = (ears.RATE, ears.HOP) if what == 'notes' else (44100, 441); fps = rate / hop; X, Y = load(folder / 'learn', what); Xt, Yt = load(folder / 'test', what); Xr, Yr = load(folder / 'real-test', what) if list((folder / 'real-test').glob(what + '-*.npz')) else (None, None); print(len(X), 'pieces to learn from,', len(Xt), 'to test', flush=True)
+    rate, hop = (ears.RATE, ears.HOP) if what == 'notes' else (44100, 441); fps = rate / hop; X, Y = load(folder / 'learn', what); Xt, Yt = load(folder / 'test', what); Xr, Yr = load(folder / 'real-check', what) if list((folder / 'real-check').glob(what + '-*.npz')) else (None, None); print(len(X), 'pieces to learn from,', len(Xt), 'to test', flush=True)
     model = (ears.NoteEar if what == 'notes' else ears.DrumEar)().cuda(); print(sum(p.numel() for p in model.parameters()) / 1e6, 'million numbers'); resume = Path(out)
     if '--on' in sys.argv: model.load_state_dict(torch.load(out, weights_only=True))
     opt = torch.optim.AdamW(model.parameters(), 2e-3 if '--on' not in sys.argv else 1e-3, weight_decay=1e-2, fused=True); sc = torch.amp.GradScaler('cuda'); B = 8 if what == 'notes' else 12; n = int((4 if what == "notes" else 6) * rate) // hop * hop; frames = n // hop + 1; t0 = last = time.time(); step = 0; best = 0; avg = []
     slow = {k: v.detach().clone() for k, v in model.state_dict().items()}
 
     names = [(f.name, len(np.load(f)['y'])) for f in sorted((folder / 'learn').glob(f'{what}-*.npz')) if '.part' not in f.name]; begin = np.cumsum([0] + [k for _, k in names])
-    real = np.concatenate([np.arange(begin[i], begin[i] + k) for i, (f, k) in enumerate(names) if f.startswith(what + '-8') and len(f) == 19] or [np.zeros(0, int)]); print(len(real), 'of them from real trackouts: 2 of 5 are taken there', flush=True)
+    held = {str(n).split('-')[1] for f in (folder / 'real-check').glob(what + '-*.npz') for n in np.load(f)['names']}          # whole songs that only choose the best moment. What is never touched here is real-test
+    free = np.array([not (held and 'names' in (z := np.load(folder / 'learn' / f)).files and str(z['names'][j]).split('-')[1] in held) if f.startswith(what + '-8') and len(f) == 19 else True for f, k in names for j in range(k)])
+    real = np.array([begin[i] + j for i, (f, k) in enumerate(names) if f.startswith(what + '-8') and len(f) == 19 for j in range(k)], int); real = real[free[real]] if len(real) else real; free = np.flatnonzero(free)
+    print(len(real), 'of them from real trackouts: 2 of 5 are taken there;', len(X) - len(free), 'held back to check', flush=True)
 
     def batch(rng):
         x = np.zeros((B, n), np.float32); A = np.zeros((B, frames, ears.KEYS if what == 'notes' else 6), np.float32); S = np.zeros_like(A)
         for b in range(B):
             for layer in range(2 if what == 'notes' and rng.random() < .25 else 1):
-                i = int(rng.choice(real)) if len(real) and rng.random() < .4 else int(rng.integers(len(X))); k = int(rng.integers(-4, 5)) if what == 'notes' and rng.random() < .6 else 0; fast = 2 ** (k / 12); m = int(np.ceil(n * fast)) + 2; a = int(rng.integers(0, X.shape[1] - m)); y = bend(X[i, a:a + m].astype(np.float32), fast, n) / 32000 * 10 ** (rng.uniform(-18 if layer == 0 else -12, 0) / 20); q = [[t[0] - a / rate] + ([t[1] - a / rate] if what == 'notes' else []) + list(t[2 if what == 'notes' else 1:]) for t in Y[i] if (t[1] if what == 'notes' else t[0]) > a / rate and t[0] < (a + n) / rate]
+                i = int(rng.choice(real)) if len(real) and rng.random() < .4 else int(rng.choice(free)); k = int(rng.integers(-4, 5)) if what == 'notes' and rng.random() < .6 else 0; fast = 2 ** (k / 12); m = int(np.ceil(n * fast)) + 2; a = int(rng.integers(0, X.shape[1] - m)); y = bend(X[i, a:a + m].astype(np.float32), fast, n) / 32000 * 10 ** (rng.uniform(-18 if layer == 0 else -12, 0) / 20); q = [[t[0] - a / rate] + ([t[1] - a / rate] if what == 'notes' else []) + list(t[2 if what == 'notes' else 1:]) for t in Y[i] if (t[1] if what == 'notes' else t[0]) > a / rate and t[0] < (a + n) / rate]
                 if what == 'notes' and k: q = [[t[0] / fast, t[1] / fast, t[2] + k] + list(t[3:]) for t in q]
                 u, v = paint(what, q, frames, fps); x[b] += y; A[b] = np.maximum(A[b], u); S[b] = np.maximum(S[b], v)
         return x, A, S
@@ -145,6 +148,6 @@ if __name__ == '__main__':
         if time.time() - last > 240 or (time.time() - t0) >= minutes * 60:
             fast = {k: v.clone() for k, v in model.state_dict().items()}; model.load_state_dict(slow); r = score(model, Xt, Yt, what, fps, rate); print('%5.1f min step %d loss %.4f  F %.3f at %.1f (P %.3f R %.3f)' % ((time.time() - t0) / 60, step, torch.stack(avg).mean().item(), *r[:4]), r[4] if what == 'drums' else '', cool, flush=True); avg = []
             good = r[0]
-            if Xr is not None: z = score(model, Xr, Yr, what, fps, rate); good = (good + z[0]) / 2; print('          real trackouts  F %.3f at %.1f (P %.3f R %.3f)' % z[:4], z[4] if what == 'drums' else '', flush=True)
+            if Xr is not None: z = score(model, Xr, Yr, what, fps, rate); good = (good + z[0]) / 2; print('          real songs held back  F %.3f at %.1f (P %.3f R %.3f)' % z[:4], z[4] if what == 'drums' else '', flush=True)
             if good > best: best = good; torch.save(slow, out + '.tmp'); Path(out + '.tmp').replace(out)
             model.load_state_dict(fast); last = time.time()
