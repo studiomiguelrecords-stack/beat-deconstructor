@@ -1,0 +1,2 @@
+# Your own sample folders, one per line. FL Studio's packs are always included. Example:
+# D:\Samples\808 kits

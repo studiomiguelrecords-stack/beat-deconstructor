@@ -1,0 +1,65 @@
+# Puts the engine of Beat Deconstructor on this PC and installs the plugin. Run it again to repair, or to update yt-dlp.
+param([string] $To = "$env:LOCALAPPDATA\Beat Deconstructor\engine", [switch] $Yes, [switch] $NoPlugin)
+$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$uvVersion = '0.14.0'; $modelHash = '24e7d35ee9c64415673d3fd33e06a67cac2c103c5df6267ba1576459c775916e'
+$tmp = Join-Path $env:TEMP ('beatdecon-setup-' + [guid]::NewGuid().ToString('N'))
+
+function Get-Web($url, $file) { & curl.exe -fL --retry 3 --progress-bar -o $file $url; if ($LASTEXITCODE) { throw "Could not download $url" } }
+function Get-Sum($file) { (Get-FileHash $file -Algorithm SHA256).Hash.ToLower() }
+function Test-Sum($file, $list, $name) {
+    $line = Get-Content $list | Where-Object { ($_ -split '\s+\*?', 2)[1] -eq $name } | Select-Object -First 1
+    if (-not $line -or (Get-Sum $file) -ne ($line -split '\s+')[0].ToLower()) { throw "$name did not arrive whole. Run Setup again." }
+}
+# pip and not uv for the packages: a virus scanner can stop uv when it moves the big PyTorch folder
+function Invoke-Pip { & $python -I -m pip install --no-cache-dir --disable-pip-version-check --no-warn-script-location --resume-retries 5 --timeout 60 @args | Where-Object { $_ -match '^(Downloading|Successfully|ERROR)' } | ForEach-Object { Write-Host "  $($_ -replace '^(.{110}).*', '$1...')" }; if ($LASTEXITCODE) { throw 'A part could not be installed. Check the internet and run Setup again.' } }
+function Invoke-Uv { & "$tmp\uv.exe" @args; if ($LASTEXITCODE) { throw 'A part could not be installed. Check the internet and run Setup again.' } }
+
+try {
+    $card = [bool] (Get-Command nvidia-smi.exe -ErrorAction SilentlyContinue)
+    Write-Host "`nBeat Deconstructor setup`n"
+    Write-Host "Folder: $To"
+    Write-Host ("Downloads about {0} GB from the makers' own pages: Python, PyTorch, yt-dlp, ffmpeg and the BS-RoFormer SW splitter model." -f $(if ($card) { '4' } else { '1.5' }))
+    Write-Host 'The makers of the splitter model state no licence for it. Use it for yourself; do not sell it or pass it on.'
+    Write-Host $(if ($card) { 'NVIDIA card found: it will be used when it has enough free memory.' } else { 'No NVIDIA card found: it works, but takes about 12 minutes for every minute of music.' })
+    if (-not $Yes -and (Read-Host "`nContinue? (y/n)") -notmatch '^[yY]') { Write-Host 'Nothing was changed.'; exit 1 }
+    $drive = New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($To)); if (-not (Test-Path "$To\env") -and $drive.AvailableFreeSpace -lt 10GB) { throw 'Setup needs 10 GB of free space.' }
+    New-Item -ItemType Directory -Force $tmp, "$To\bin", "$To\models" | Out-Null
+
+    Write-Host "`n1/5 Engine"
+    Copy-Item "$PSScriptRoot\engine\run.py", "$PSScriptRoot\engine\requirements.txt", "$PSScriptRoot\engine\beatdecon" $To -Recurse -Force
+    if (-not (Test-Path "$To\sound folders.txt")) { Copy-Item "$PSScriptRoot\engine\sound folders.txt" $To }
+
+    Write-Host '2/5 Python and PyTorch (the biggest part: 10 to 20 minutes, often with nothing moving here)'
+    $uv = "https://github.com/astral-sh/uv/releases/download/$uvVersion/uv-x86_64-pc-windows-msvc.zip"
+    Get-Web $uv "$tmp\uv.zip"; Get-Web "$uv.sha256" "$tmp\uv.sum"; Test-Sum "$tmp\uv.zip" "$tmp\uv.sum" 'uv-x86_64-pc-windows-msvc.zip'; Expand-Archive "$tmp\uv.zip" $tmp -Force
+    $env:UV_PYTHON_INSTALL_DIR = "$To\python"; $env:UV_CACHE_DIR = "$tmp\cache"; $env:UV_LINK_MODE = 'copy'; $python = "$To\env\Scripts\python.exe"
+    if (-not (Test-Path $python)) { Invoke-Uv venv --quiet --seed --python 3.12 --managed-python "$To\env" }
+    Invoke-Pip --index-url "https://download.pytorch.org/whl/$(if ($card) { 'cu126' } else { 'cpu' })" 'torch==2.14.1'
+    Invoke-Pip -r "$To\requirements.txt"
+    Invoke-Pip --no-deps 'basic-pitch==0.4.0'
+
+    Write-Host '3/5 yt-dlp and ffmpeg'
+    $y = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download'
+    Get-Web "$y/yt-dlp.exe" "$tmp\yt-dlp.exe"; Get-Web "$y/SHA2-256SUMS" "$tmp\y.sum"; Test-Sum "$tmp\yt-dlp.exe" "$tmp\y.sum" 'yt-dlp.exe'; Copy-Item "$tmp\yt-dlp.exe" "$To\bin" -Force
+    if (-not (Test-Path "$To\bin\ffmpeg.exe")) {
+        $f = 'https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest'; $z = 'ffmpeg-master-latest-win64-gpl.zip'
+        Get-Web "$f/$z" "$tmp\$z"; Get-Web "$f/checksums.sha256" "$tmp\f.sum"; Test-Sum "$tmp\$z" "$tmp\f.sum" $z; Expand-Archive "$tmp\$z" "$tmp\ffmpeg" -Force
+        Get-ChildItem "$tmp\ffmpeg" -Recurse -Include ffmpeg.exe, ffprobe.exe | Copy-Item -Destination "$To\bin" -Force
+    }
+
+    Write-Host '4/5 Splitter model (700 MB)'
+    $model = "$To\models\BS-Rofo-SW-Fixed.ckpt"
+    if (-not (Test-Path $model) -or (Get-Sum $model) -ne $modelHash) {
+        Get-Web 'https://huggingface.co/enerjazzer/BS-ROFO-SW-Fixed/resolve/main/BS-Rofo-SW-Fixed.ckpt' "$model.part"
+        if ((Get-Sum "$model.part") -ne $modelHash) { Remove-Item "$model.part"; throw 'The splitter model is not the tested one. Setup stopped.' }
+        Move-Item "$model.part" $model -Force
+    }
+
+    Write-Host '5/5 Check'
+    $said = & $python -I "$To\run.py" check | Select-Object -Last 1
+    if ($said -notmatch '"done"') { throw "The engine does not start: $said" }
+    Write-Host 'The engine works.'
+    if (-not $NoPlugin) { Write-Host 'Installing the plugin. Close your DAW and say yes to Windows.'; & "$PSScriptRoot\plugin\scripts\install.ps1" }
+} catch { Write-Host "`nSetup stopped: $($_.Exception.Message)" -ForegroundColor Yellow; exit 1 }
+finally { if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue } }

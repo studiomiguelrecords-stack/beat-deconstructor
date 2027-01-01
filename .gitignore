@@ -1,0 +1,12 @@
+engine/env/
+engine/bin/
+engine/models/
+engine/python/
+engine/my sounds.json
+engine/last error.txt
+__pycache__/
+*.part
+Plugin files/
+build/
+*.zip
+*.stackdump
