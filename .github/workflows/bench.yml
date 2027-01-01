@@ -1,0 +1,35 @@
+name: bench
+on:
+  push:
+    branches: [bench]
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    steps: &steps
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: |
+          pip install -q torch==2.4.1 torchaudio==2.4.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "numpy==1.26.4" "transformers==4.45.1" "lightning>=2.2.1,<2.5" mido mir_eval deprecated librosa einops wandb python-dotenv soundfile
+          GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 https://huggingface.co/spaces/mimbres/YourMT3 space
+          D=amt/logs/2024/mc13_256_g4_all_v7_mt3f_sqr_rms_moe_wf4_n8k2_silu_rope_rp_b36_nops/checkpoints/last.ckpt
+          curl -fsSL -o space/$D https://huggingface.co/spaces/mimbres/YourMT3/resolve/main/$D
+      - run: python run.py ${{ matrix.part || 0 }} 8 ${{ matrix.part == null && 1 || 0 }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: midi-${{ matrix.part == null && 'try' || matrix.part }}
+          path: midi
+  all:
+    needs: try
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps: *steps
