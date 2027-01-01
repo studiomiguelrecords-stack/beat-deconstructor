@@ -33,9 +33,11 @@ if __name__ == '__main__':
     r = subprocess.run([sys.executable, '-I', str(engine / 'run.py'), 'make', str(songs / 'Made beat.wav')], env=dict(os.environ, BEATDECON_SONGS=str(songs)), capture_output=True, text=True, encoding='utf8'); last = r.stdout.strip().splitlines()[-1:] or ['']; print(last[0], r.stderr[-1500:])
     song = json.loads((Path(json.loads(last[0])['done']['folder']) / 'song.json').read_text('utf8')); print('BPM', song['bpm'], '| seconds', song['laps']); bad = abs(song['bpm'] - BPM) > .1
     for part, truth in tr.items():
-        got = [(q['t'], q['pitch'] if part in ('bass', 'other') else truth[0][1]) for q in song['parts'].get(part, {}).get('notes', [])]; left = list(truth); ok = 0
+        where = ('other', 'piano', 'guitar') if part == 'other' else (part,)          # a plain chord sound may be taken for any of these
+        got = [(q['t'], q['pitch'] if part in ('bass', 'other') else truth[0][1]) for w in where for q in song['parts'].get(w, {}).get('notes', [])]; left = list(truth); ok = 0
         for t, p in got:
             m = [v for v in left if v[1] == p and abs(v[0] - t) < .05]
             if m: left.remove(m[0]); ok += 1
         f = 2 * ok / max(1, len(got) + len(truth)); bad += f < .8; print('ok ' if f >= .8 else 'BAD', part, f'{len(truth)} played, {len(got)} written, score {f:.2f}')
+    print('    percussion written although none was played:', len(song['parts'].get('percussion', {}).get('notes', [])))
     sys.exit(bad + subprocess.run([sys.executable, str(Path(__file__).with_name('daw_files.py')), json.loads(last[0])['done']['folder']]).returncode)

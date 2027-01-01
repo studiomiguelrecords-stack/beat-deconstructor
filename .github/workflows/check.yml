@@ -28,7 +28,12 @@ jobs:
           path: |
             C:\b\BeatDeconstructor_artefacts\Release\VST3
             C:\b\BeatDeconstructor_artefacts\Release\Standalone
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-test
+          path: C:\b\plugin_test_artefacts\Release\plugin_test.exe
   fresh-pc:
+    needs: plugin
     runs-on: windows-2022
     timeout-minutes: 120
     steps:
@@ -41,3 +46,25 @@ jobs:
         run: |
           & D:\engine\env\Scripts\python.exe tests\fresh_pc.py D:\engine D:\songs
           exit $LASTEXITCODE
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugin-test
+          path: pt
+      - name: The plugin with that engine
+        shell: powershell
+        env:
+          BEATDECON_ENGINE: D:\engine
+          BEATDECON_SONGS: D:\songs
+        run: |
+          New-Item -ItemType Directory pics | Out-Null
+          .\pt\plugin_test.exe "D:\songs\Made beat" "$PWD\pics" | Tee-Object plugin.log
+          if (Select-String -Quiet '^BAD' plugin.log) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: result
+          path: |
+            D:\songs\Made beat\song.json
+            D:\songs\Made beat\MIDI
+            pics
+            plugin.log
