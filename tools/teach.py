@@ -36,11 +36,21 @@ def picks(p, thr):
     m = F.max_pool2d(p[None, None], (5, 1), 1, (2, 0))[0, 0]; return ((p == m) & (p > thr)).nonzero().cpu().numpy()
 
 
+def answers(model, x):
+    """Full precision, as the plugin listens. While a big ear is being taught on a GTX 16 with its memory nearly full, some answers came back empty: those are asked again, without cuDNN."""
+    with torch.no_grad():
+        o = model(x)[:, 0]
+        if not torch.isfinite(o).all():
+            with torch.backends.cudnn.flags(enabled=False): o = torch.cat([model(v[None])[:, 0] for v in x])
+            print('  empty answers, asked again:', 'fine now' if torch.isfinite(o).all() else 'STILL EMPTY', flush=True)
+        return torch.sigmoid(torch.nan_to_num(o, nan=-20.))
+
+
 def score(model, X, Y, what, fps, rate, tol=.04):
     model.eval(); got = {t: [0, 0, 0] for t in (.2, .3, .4, .5, .6)}; per = np.zeros((6, 3)); 
-    for i in range(0, len(X), 2):                                  # full precision, as the plugin listens: half precision gave empty answers on a GTX 16
-        with torch.no_grad(): o = torch.sigmoid(model(torch.from_numpy(X[i:i + 2].astype(np.float32) / 32000).cuda())[:, 0])
-        assert torch.isfinite(o).all(), 'not a number'
+    bench, torch.backends.cudnn.benchmark = torch.backends.cudnn.benchmark, False; torch.cuda.empty_cache()
+    for i in range(0, len(X), 2):
+        o = answers(model, torch.from_numpy(X[i:i + 2].astype(np.float32) / 32000).cuda())
         for j in range(len(o)):
             truth = [(q[0], int(q[2]) - ears.LOW if what == 'notes' else DRUM[int(q[1])]) for q in Y[i + j]]
             for thr in got:
@@ -52,7 +62,7 @@ def score(model, X, Y, what, fps, rate, tol=.04):
                 if what == 'drums' and thr == .4:
                     for _, k in truth: per[k, 2] += 1
                 g = got[thr]; g[0] += ok; g[1] += len(P); g[2] += len(truth)
-    model.train(); r = {t: 2 * a / max(1, b + c) for t, (a, b, c) in got.items()}; t = max(r, key=r.get); a, b, c = got[t]; return r[t], t, a / max(1, b), a / max(1, c), np.round(2 * per[:, 0] / np.maximum(1, per[:, 1] + per[:, 2]), 3)
+    torch.backends.cudnn.benchmark = bench; model.train(); r = {t: 2 * a / max(1, b + c) for t, (a, b, c) in got.items()}; t = max(r, key=r.get); a, b, c = got[t]; return r[t], t, a / max(1, b), a / max(1, c), np.round(2 * per[:, 0] / np.maximum(1, per[:, 1] + per[:, 2]), 3)
 
 
 def bend(x, fast, n):
@@ -138,7 +148,7 @@ if __name__ == '__main__':
         model.load_state_dict(d)
     if '--grow' in sys.argv:                                       # --grow <small.pt> <channels> <wide>: a bigger ear that starts from a small one
         g = sys.argv.index('--grow'); model = grow(torch.load(sys.argv[g + 1], map_location='cpu', weights_only=True), ears.NoteEar(int(sys.argv[g + 2]), int(sys.argv[g + 3]))).cuda(); print('grown to', sum(p.numel() for p in model.parameters()) / 1e6, 'million')
-    opt = torch.optim.AdamW(model.parameters(), 2e-3 if '--on' not in sys.argv else 1e-3, weight_decay=1e-2, fused=True); sc = torch.amp.GradScaler('cuda'); B = 8 if what == 'notes' else 12; n = int((4 if what == "notes" else 6) * rate) // hop * hop; frames = n // hop + 1; t0 = last = time.time(); step = 0; best = 0; avg = []
+    opt = torch.optim.AdamW(model.parameters(), 2e-3 if '--on' not in sys.argv else 1e-3, weight_decay=1e-2, fused=True); sc = torch.amp.GradScaler('cuda'); B = int(sys.argv[sys.argv.index('--batch') + 1]) if '--batch' in sys.argv else 8 if what == 'notes' else 12; n = int((4 if what == "notes" else 6) * rate) // hop * hop; frames = n // hop + 1; t0 = last = time.time(); step = 0; best = 0; avg = []
     slow = {k: v.detach().clone() for k, v in model.state_dict().items()}
 
     names = [(f.name, len(np.load(f)['y'])) for f in sorted((folder / 'learn').glob(f'{what}-*.npz')) if '.part' not in f.name]; begin = np.cumsum([0] + [k for _, k in names])

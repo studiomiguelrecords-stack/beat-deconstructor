@@ -50,13 +50,13 @@ def hits_of(path, a, number=None):
     return [list(h) for h in sorted({(round(q.start - a, 4), KIT.get(q.pitch, 47)) for i in parts for q in i.notes if 0 <= q.start - a < LONG - .03})]
 
 
-def notes_of(path, a, number=None):
+def notes_of(path, a, number=None, bent=False):
     """The notes played in the piece that starts at `a`: (start, end, pitch). None for drums and for parts that bend.
-    A song's whole MIDI holds its parts in the order of their numbers."""
+    A song's whole MIDI holds its parts in the order of their numbers. bent: take bending parts too, with the pitch as written."""
     import warnings; warnings.filterwarnings('ignore'); import pretty_midi
     parts = pretty_midi.PrettyMIDI(str(path)).instruments; out = []
     if number is not None: parts = parts[number:number + 1]
-    if not parts or any(i.is_drum for i in parts) or sum(abs(b.pitch) > 700 and a < b.time < a + LONG for i in parts for b in i.pitch_bends) > 3: return None
+    if not parts or any(i.is_drum for i in parts) or not bent and sum(abs(b.pitch) > 700 and a < b.time < a + LONG for i in parts for b in i.pitch_bends) > 3: return None
     for i in parts:
         pedal = [(c.time, c.value >= 64) for c in i.control_changes if c.number == 64]; up = [t for t, on in pedal if not on] + [1e9]; again = {}
         for q in sorted(i.notes, key=lambda q: -q.start):
