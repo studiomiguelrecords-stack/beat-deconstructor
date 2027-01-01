@@ -42,6 +42,8 @@ Add your sample folders in `%LOCALAPPDATA%\Beat Deconstructor\engine\sound folde
 
 ## Parts from others
 Setup fetches: [BS-RoFormer SW](https://huggingface.co/enerjazzer/BS-ROFO-SW-Fixed) (no licence stated), PyTorch, NumPy, SciPy, [yt-dlp](https://github.com/yt-dlp/yt-dlp), [deno](https://github.com/denoland/deno) (MIT), [ffmpeg](https://github.com/yt-dlp/FFmpeg-Builds).
+
+The listening networks were partly taught with [Slakh2100](https://zenodo.org/records/4599666) (Manilow, Wichern, Seetharaman, Le Roux, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). No sound of it is in this download.
 Inside: [JUCE 9](https://github.com/juce-framework/JUCE) (AGPL). The layout of `roformer.py` follows [Phil Wang's BS-RoFormer](https://github.com/lucidrains/BS-RoFormer) (MIT). The note and drum networks in `engine/beatdecon/ears` are our own. They learned from pieces made with own synths, FL Studio's sounds, [MuseScore_General](https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/) (MIT) and the [Surge synthesizer set](https://zenodo.org/records/4677097) by Turian et al. (CC BY 4.0). No sound of these is inside.
 The list of free sounds points to [VCSL](https://github.com/sgossner/VCSL) (CC0).
 

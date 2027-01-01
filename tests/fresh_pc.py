@@ -6,7 +6,7 @@ import numpy as np, soundfile as sf
 SR, BPM = 44100, 120
 
 
-def beat(bars=6):
+def beat(bars=8):
     """(sound, {part: [(time, pitch)]}): kick, snare, hats, bass and chords."""
     rng = np.random.default_rng(3); s = 60 / BPM / 4; n = int(bars * 16 * s * SR); x = np.zeros((n, 2)); tr = {k: [] for k in ('kick', 'snare', 'hats', 'bass', 'other')}
 

@@ -75,12 +75,14 @@ int main (int n, char** a)
     p.look (song.getChildFile ("Original.wav").getFullPathName()); for (int i = 0; i < 60 && p.busy; ++i) pump (250);
     check (p.pending != nullptr && std::abs (p.pending->seconds - p.song->seconds) < 0.1, "looking first gives the length"); if (p.pending == nullptr) return 1;
     p.pending->from = 5; p.pending->to = 15; for (auto& w : p.wants) w.wav = w.midi = false; p.makePending(); check (p.problem && ! p.busy, "no track chosen says: " + p.message);
-    for (auto& w : p.wants) { const juce::String id (w.id); w.midi = id == "kick" || id == "other"; w.wav = id == "other"; }
+    juce::String tune ("other"); for (auto* c : { "guitar", "piano", "other" }) for (auto& q : p.song->parts) if (q.id == c) tune = c;       // the chords of a song may be in any of these
+    int tuneAt = 0; for (auto& w : p.wants) { const juce::String id (w.id); w.midi = id == "kick" || id == tune; w.wav = id == tune; }
+    for (int i = 0; i < (int) p.wants.size(); ++i) if (p.wants[(size_t) i].id == tune) tuneAt = i;
     p.sendChangeMessage(); pump (100); e->setSize (980, 720); picture (*e, out.getChildFile ("6 setup.png")); e->setSize (860, 480); picture (*e, out.getChildFile ("7 setup small.png")); e->setSize (980, 720);
-    { juce::MemoryBlock s2; p.getStateInformation (s2); Processor q; q.setStateInformation (s2.getData(), (int) s2.getSize()); check (! q.wants[1].midi && q.wants[7].wav && ! q.wants[0].wav, "the choice of tracks is remembered"); }
+    { juce::MemoryBlock s2; p.getStateInformation (s2); Processor q; q.setStateInformation (s2.getData(), (int) s2.getSize()); check (! q.wants[1].midi && q.wants[(size_t) tuneAt].wav && ! q.wants[0].wav, "the choice of tracks is remembered"); }
     const auto firstSong = p.song->folder; p.makePending(); for (int i = 0; i < 600 && p.busy; ++i) pump (250);
-    check (! p.problem && p.song->folder != firstSong && p.song->seconds > 9.9 && p.song->seconds < 14.0 && p.song->parts.size() == 2, "ten seconds, kick and melody only: " + juce::String (p.song->seconds, 1) + " s, " + juce::String ((int) p.song->parts.size()) + " parts (" + p.message + ")");
-    for (auto& q : p.song->parts) check (q.wantsWav == (q.id == "other") && juce::File (q.midi).existsAsFile(), q.id + " as chosen"); picture (*e, out.getChildFile ("8 part.png")); if (p.song->folder != firstSong) p.song->folder.deleteRecursively(); p.openSong (firstSong);
+    check (! p.problem && p.song->folder != firstSong && p.song->seconds > 9.9 && p.song->seconds < 14.0 && p.song->parts.size() == 2, "a part of the song, kick and melody only: " + juce::String (p.song->seconds, 1) + " s, " + juce::String ((int) p.song->parts.size()) + " parts (" + p.message + ")");
+    for (auto& q : p.song->parts) check (q.wantsWav == (q.id == tune) && juce::File (q.midi).existsAsFile(), q.id + " as chosen"); picture (*e, out.getChildFile ("8 part.png")); if (p.song->folder != firstSong) p.song->folder.deleteRecursively(); p.openSong (firstSong);
     p.candidates = { { "Artist - A Song (Official Audio)", "Artist", "https://www.youtube.com/watch?v=x", "YouTube", 184 }, { "A Song", "Somebody", "https://soundcloud.com/x/y", "SoundCloud", 190 } }; p.sendChangeMessage(); picture (*e, out.getChildFile ("5 choose.png"));
     p.start ({ "make", "nonsense" }); e.reset();            // closing the window while it works
     std::cout << (bad ? "FAILED " : "all fine ") << bad << std::endl; return bad;

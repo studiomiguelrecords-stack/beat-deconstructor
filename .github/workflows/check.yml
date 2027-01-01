@@ -58,13 +58,12 @@ jobs:
         run: |
           New-Item -ItemType Directory pics | Out-Null
           .\pt\plugin_test.exe "D:\songs\Made beat" "$PWD\pics" | Tee-Object plugin.log
+          Copy-Item "D:\songs\Made beat\song.json", "D:\songs\Made beat\MIDI" pics -Recurse
           if (Select-String -Quiet '^BAD' plugin.log) { exit 1 }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: result
           path: |
-            D:\songs\Made beat\song.json
-            D:\songs\Made beat\MIDI
             pics
             plugin.log
