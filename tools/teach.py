@@ -38,8 +38,9 @@ def picks(p, thr):
 
 def score(model, X, Y, what, fps, rate, tol=.04):
     model.eval(); got = {t: [0, 0, 0] for t in (.2, .3, .4, .5, .6)}; per = np.zeros((6, 3)); 
-    for i in range(0, len(X), 4):
-        with torch.no_grad(), torch.autocast('cuda', torch.float16): o = torch.sigmoid(model(torch.from_numpy(X[i:i + 4].astype(np.float32) / 32000).cuda())[:, 0].float())
+    for i in range(0, len(X), 2):                                  # full precision, as the plugin listens: half precision gave empty answers on a GTX 16
+        with torch.no_grad(): o = torch.sigmoid(model(torch.from_numpy(X[i:i + 2].astype(np.float32) / 32000).cuda())[:, 0])
+        assert torch.isfinite(o).all(), 'not a number'
         for j in range(len(o)):
             truth = [(q[0], int(q[2]) - ears.LOW if what == 'notes' else DRUM[int(q[1])]) for q in Y[i + j]]
             for thr in got:
@@ -167,7 +168,7 @@ if __name__ == '__main__':
         w = min(.998, step / (step + 20))
         follow(slow, model, w); cool.step()
         if time.time() - last > 240 or (time.time() - t0) >= minutes * 60:
-            fast = {k: v.clone() for k, v in model.state_dict().items()}; model.load_state_dict(slow); r = score(model, Xt, Yt, what, fps, rate); print('%5.1f min step %d loss %.4f  F %.3f at %.1f (P %.3f R %.3f)' % ((time.time() - t0) / 60, step, torch.stack(avg).mean().item(), *r[:4]), r[4] if what == 'drums' else '', cool, flush=True); avg = []
+            fast = {k: v.clone() for k, v in model.state_dict().items()}; model.load_state_dict(slow); r = score(model, Xt, Yt, what, fps, rate); print('%5.1f min step %d loss %.4f  F %.3f at %.1f (P %.3f R %.3f)' % ((time.time() - t0) / 60, step, torch.stack(avg).mean().item(), *r[:4]), r[4] if what == 'drums' else '', cool, 'scale %d' % sc.get_scale(), flush=True); avg = []
             good = r[0]
             if Xr is not None: z = score(model, Xr, Yr, what, fps, rate); good = (good + z[0]) / 2; print('          real songs held back  F %.3f at %.1f (P %.3f R %.3f)' % z[:4], z[4] if what == 'drums' else '', flush=True)
             if good > best: best = good; torch.save(slow, out + '.tmp'); Path(out + '.tmp').replace(out)

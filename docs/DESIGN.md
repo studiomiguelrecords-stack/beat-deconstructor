@@ -41,5 +41,10 @@ taught only on pieces that `tools/school.py` makes, so every note is known. They
 **Real trackouts** (`tools/trackouts.py`): Slakh2100 (Manilow et al., CC BY 4.0) is streamed and only a short piece of every part kept.
 **Tried and left out:** following a note's own envelope back to its start (worse on all three groups of test songs), YourMT3+ (worse on beats, bass weak), DrumSep (335 MB, slow, little better than version 2),
 ByteDance's piano transcriber (.60 on mixed real parts against .84 for our ear; equal, .95, on pianos).
+**Meta's Stem Fission** (small, MIT) was measured on ten beats against BS-RoFormer SW, in dB: drums 19.8 to 19.4, bass 24.2 to 23.1, rest 17.9 to 16.8. Both mixed half and half: 20.3, 24.4, 17.8.
+The MIDI does not gain from it (kick .99 .99, snare .97 .98, hats .84 .82, percussion .57 .56, bass .98 .97, chords .83 .84 for the mix and ours), one beat of ten gets a bad rest, and it takes five times as long on a 4 GB card. So it stays out.
+**How the ears are tested:** on Slakh2100's own test songs, none of which is used for learning. Every note of every usable part counts, also of the parts our ear hears badly (an earlier test had left those out
+and looked better than it was: .80 instead of .68). The answers are never corrected. Other songs, held back from learning, choose the best moment of the training.
+**Some basses in the trackouts sound an octave above their MIDI** (the sampler folds what is below its range). In the learning data `trackouts.py octaves` puts that right, by the partials alone.
 **Learned the hard way:** a GTX 16 card makes NaN of half precision, so listening runs in full precision. A softmax share that has sunk to nothing gets no signal from a loss on the sound:
 `teach_cut.py` also teaches who owns each spot. Long training heats a laptop: `Cool` in `teach.py` holds the card near 78 C.
