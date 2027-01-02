@@ -17,7 +17,7 @@ def det(src,who,o):
     if f.exists(): return json.loads(f.read_text())
     g=lambda p:json.loads((B/f'full/rivals/dettato-{who}-{p}.json').read_text()); return {p:[[n[0],n[1],n[2],1] for n in g(p) if not n[4]] for p in('bass','other')}|dict(drums=[[n[0],n[2],1] for n in g('drums') if n[4]])
 ALL=list(DR)+['bass','other']; EAR='ownsd'; use=os.environ.get('EARS','wsd')
-MU=lambda src,who: json.loads((B/f"musc-out/{'beats' if src=='beats' else 'slakh'}-{who}.json").read_text())
+MU=lambda src,who: json.loads((B/f"ps2-out/{'beats' if src=='beats' else 'slakh'}-{who}.json").read_text())
 def once(N,g=.03):
     """One hit written as two drum notes (38 and 40, say) is one hit."""
     o=[]
@@ -142,9 +142,9 @@ def word_table(P,rule):
     return {x:[round(float(np.mean(v)),3),int(x in rule[1])] for x,v in sorted(r.items())}
 def engine_hears(src,who,Y,o,p):
     """The song as the engine's agree() wants it."""
-    dd=det(src,who,o); v=DR.get(p)
-    if v: return [dict(q) for q in o['ours']['drums'] if q['pitch']==v],{c:L.by_drum(H,p) for c,H in dict(w=[h[:2] for h in Y['whole']['hits']],s=[h[:2] for h in Y['drums']['hits']],d=[h[:2] for h in dd['drums']]).items()}
-    b=p=='bass'; return [dict(q) for q in o['ours'][p]],dict(w=[n[:3] for n in Y['whole']['notes'] if (32<=n[3]<40)==b],s=[n[:3] for n in Y[p]['notes']],d=[n[:3] for n in dd[p]])
+    dd=det(src,who,o); v=DR.get(p); m=MU(src,who)['whole']
+    if v: return [dict(q) for q in o['ours']['drums'] if q['pitch']==v],{c:L.by_drum(H,p) for c,H in dict(w=[h[:2] for h in Y['whole']['hits']],s=[h[:2] for h in Y['drums']['hits']],d=[h[:2] for h in dd['drums']],m=[h[:2] for h in m['hits']]).items()}
+    b=p=='bass'; return [dict(q) for q in o['ours'][p]],dict(w=[n[:3] for n in Y['whole']['notes'] if (32<=n[3]<40)==b],s=[n[:3] for n in Y[p]['notes']],d=[n[:3] for n in dd[p]],m=[n[:3] for n in m['notes'] if (32<=n[3]<40)==b])
 def by_engine(mod,D,p):
     R={}
     for src,S in D.items():
@@ -153,12 +153,12 @@ def by_engine(mod,D,p):
             H={q:engine_hears(src,who,Y,o,q) for q in SRC[src]}; a=mod.overall([mod.accord(*H[q]) for q in SRC[src]]); R[src,who]=[(q['t'],q['pitch'] if p not in DR else 0) for q in mod.agree(p,*H[p],song=a)]
     return R
 if __name__=='__main__' and do=='export':
-    C=json.loads((B/'choice.json').read_text()); D={s:list(songs(s,'choose')) for s in SRC}; Q=gather(D); out=dict(ears='wsd',parts={})
+    C=json.loads((B/'choice.json').read_text()); D={s:list(songs(s,'choose')) for s in SRC}; Q=gather(D); out=dict(ears='wsdm',parts={})
     for p in PARTS or ALL:
         P=Part(D,Q,p); c=C[p]
         if c[0]=='judge': MONO='mono' in c[1]; b,need=P.fit(P.K,c[1],c[2])[0],c[3]; out['parts'][p]=dict(hears=use,looks_at=c[1].split(),need=round(need,3),weights=[round(float(v),5) for v in b])
         else: r=fit_votes(P,P.K,c[1]); out['parts'][p]=dict(hears=c[1],limit=r[0],votes=word_table(P,r))
-    (B/('judge-'+PARTS[0]+'.json' if PARTS else 'judge.json')).write_text('{\n "ears": "wsd",\n "parts": {\n%s\n }\n}\n'%(',\n'.join('  "%s": %s'%(k,json.dumps(v)) for k,v in out['parts'].items())))
+    (B/('judge-'+PARTS[0]+'.json' if PARTS else 'judge.json')).write_text('{\n "ears": "wsdm",\n "parts": {\n%s\n }\n}\n'%(',\n'.join('  "%s": %s'%(k,json.dumps(v)) for k,v in out['parts'].items())))
     L._rules.cache_clear(); L._rules=lambda: out; bad=n=0          # the engine must decide exactly as the test does
     for p in PARTS or ALL:
         P=Part(D,Q,p); E=by_engine(L,D,p); z=out['parts'][p]
@@ -170,7 +170,7 @@ if __name__=='__main__' and do=='final':
     import importlib.util; sp=importlib.util.spec_from_file_location('beatdecon.listen300',PARTS[0]); old=importlib.util.module_from_spec(sp); sp.loader.exec_module(old)
     D={s:list(songs(s,os.environ.get('GROUP','final'))) for s in SRC}; Q=gather(D); print({s:len(v) for s,v in D.items()}); tab={}; rg=np.random.default_rng(1)
     for p in PARTS[1:] or ALL:
-        P=Part(D,Q,p); R={dict(o='our network',w='YourMT3+ whole',s='YourMT3+ stem',d='dettato stem')[c]:{k:P.count(k,P.Q[k][1][c]) for k in P.K} for c in 'owsd'}; N=by_engine(L,D,p); R['NEW']={k:P.count(k,N[k]) for k in P.K}
+        P=Part(D,Q,p); R={dict(o='our network',w='YourMT3+ whole',s='YourMT3+ stem',d='dettato stem',m='YourMT3+ sister')[c]:{k:P.count(k,P.Q[k][1][c]) for k in P.K} for c in 'o'+use}; N=by_engine(L,D,p); R['NEW']={k:P.count(k,N[k]) for k in P.K}
         r=old._votes()[p]; O={}
         for k in P.K:
             _,t,Y,o,bpm,st=P.info[k]; m,th=engine_hears(k[0],k[1],Y,o,p); O[k]=P.count(k,[(q['t'],q['pitch'] if p not in DR else 0) for q in old.agree(p,m,{c:th[c] for c in 'ws'})])
