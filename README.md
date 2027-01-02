@@ -58,7 +58,7 @@ Share of notes right, found and not invented together (F score, 1 = perfect, wit
 | Bass | .47, or .80 when the octave is ignored | | .88 |
 | Chords and melody | .74 | | .75 |
 
-The bass of Slakh2100 often sounds an octave above its written MIDI, so the truth lies between the two numbers. On the same 24 songs the free tools dettato and ADT_STR were not better on any part, except dettato on the bass (.49, or .83 when the octave is ignored). YourMT3+ alone is better on nearly every part of those 24 songs, but much worse on beats. Paid programs were not compared.
+The bass of Slakh2100 often sounds an octave above its written MIDI, so the truth lies between the two numbers. On the same 24 songs the free tools dettato and ADT_STR were not better on any part, except dettato on the snare (.88) and the bass (.49, or .83 when the octave is ignored). YourMT3+ alone is better on nearly every part of those 24 songs, but much worse on beats. Paid programs were not compared.
 
 ## Parts from others
 Setup fetches: [BS-RoFormer SW](https://huggingface.co/enerjazzer/BS-ROFO-SW-Fixed) (no licence stated), PyTorch, NumPy, SciPy, [Transformers](https://github.com/huggingface/transformers) (Apache 2.0), [einops](https://github.com/arogozhnikov/einops) (MIT), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [deno](https://github.com/denoland/deno) (MIT), [ffmpeg](https://github.com/yt-dlp/FFmpeg-Builds).
