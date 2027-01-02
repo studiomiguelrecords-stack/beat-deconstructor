@@ -1,0 +1,44 @@
+name: rivals
+on:
+  push:
+    branches: [bench]
+    paths: [rivals.py, stage.txt, .github/workflows/rivals.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  plan:
+    runs-on: ubuntu-22.04
+    outputs: {run: "${{ steps.s.outputs.run }}", parts: "${{ steps.s.outputs.parts }}", of: "${{ steps.s.outputs.of }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - id: s
+        run: cat stage.txt >> "$GITHUB_OUTPUT"
+  hear:
+    needs: plan
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        tool: [dettato, basicpitch, adt]
+        part: "${{ fromJSON(needs.plan.outputs.parts) }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.10'}
+      - if: needs.plan.outputs.run != '0'
+        uses: actions/download-artifact@v4
+        with: {run-id: "${{ needs.plan.outputs.run }}", github-token: "${{ github.token }}", path: in}
+      - if: needs.plan.outputs.run == '0'
+        run: mkdir in && cp $(ls check/drums-*.flac | head -1) $(ls check/notes-*.flac | head -1) in/
+      - run: |
+          case ${{ matrix.tool }} in
+            dettato) pip install -q torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu; pip install -q git+https://github.com/kobimusic/dettato@097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a ;;
+            basicpitch) pip install -q "setuptools<80" basic-pitch pretty_midi ;;
+            adt) pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu; pip install -q transformers omegaconf pretty_midi soundfile mir_eval "setuptools<80" pandas tqdm matplotlib h5py joblib ;;
+          esac
+      - run: python -u rivals.py ${{ matrix.tool }} ${{ matrix.part }} ${{ needs.plan.outputs.of }} in out
+      - uses: actions/upload-artifact@v4
+        with: {name: "${{ matrix.tool }}-${{ matrix.part }}", path: out, retention-days: 7}
