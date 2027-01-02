@@ -1,0 +1,10 @@
+{'slakh': 76, 'mdb': 11, 'beats': 20}
+== other ['beats', 'slakh'] {'slakh': 226971, 'beats': 3269}
+  NEW              0.841  slakh 0.782 beats 0.901
+  3.0.0            0.832  slakh 0.764 beats 0.901
+  dettato stem     0.776  slakh 0.734 beats 0.818
+  YourMT3+ stem    0.741  slakh 0.774 beats 0.708
+  our network      0.740  slakh 0.591 beats 0.889
+  YourMT3+ whole   0.689  slakh 0.778 beats 0.601
+  YourMT3+ sister  0.626  slakh 0.642 beats 0.610
+  new minus 3.0.0: +0.009 (90% of redraws -0.003 to +0.019)

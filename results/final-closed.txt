@@ -1,0 +1,19 @@
+{'slakh': 76, 'mdb': 11, 'beats': 20}
+== closed ['beats', 'mdb', 'slakh'] {'slakh': 51427, 'mdb': 918, 'beats': 2935}
+  NEW              0.816  slakh 0.878 mdb 0.667 beats 0.904
+  3.0.0            0.799  slakh 0.847 mdb 0.636 beats 0.914
+  our network      0.773  slakh 0.817 mdb 0.574 beats 0.926
+  dettato stem     0.766  slakh 0.821 mdb 0.695 beats 0.781
+  YourMT3+ sister  0.704  slakh 0.876 mdb 0.581 beats 0.655
+  YourMT3+ whole   0.557  slakh 0.861 mdb 0.417 beats 0.394
+  YourMT3+ stem    0.510  slakh 0.811 mdb 0.502 beats 0.218
+  new minus 3.0.0: +0.017 (90% of redraws -0.025 to +0.067)
+== open ['beats', 'mdb', 'slakh'] {'slakh': 4988, 'mdb': 118, 'beats': 265}
+  NEW              0.628  slakh 0.805 mdb 0.450 beats 0.631
+  3.0.0            0.619  slakh 0.772 mdb 0.320 beats 0.767
+  YourMT3+ sister  0.548  slakh 0.816 mdb 0.404 beats 0.425
+  dettato stem     0.505  slakh 0.341 mdb 0.653 beats 0.520
+  YourMT3+ whole   0.413  slakh 0.818 mdb 0.240 beats 0.180
+  our network      0.402  slakh 0.199 mdb 0.242 beats 0.765
+  YourMT3+ stem    0.300  slakh 0.612 mdb 0.089 beats 0.198
+  new minus 3.0.0: +0.009 (90% of redraws -0.035 to +0.071)

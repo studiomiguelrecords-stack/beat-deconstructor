@@ -1,0 +1,19 @@
+{'slakh': 76, 'mdb': 11, 'beats': 20}
+== kick ['beats', 'mdb', 'slakh'] {'slakh': 21924, 'mdb': 878, 'beats': 1034}
+  NEW              0.977  slakh 0.956 mdb 0.977 beats 0.997
+  3.0.0            0.966  slakh 0.922 mdb 0.978 beats 0.998
+  our network      0.964  slakh 0.920 mdb 0.977 beats 0.997
+  dettato stem     0.952  slakh 0.908 mdb 0.967 beats 0.980
+  YourMT3+ sister  0.865  slakh 0.954 mdb 0.906 beats 0.733
+  YourMT3+ stem    0.844  slakh 0.957 mdb 0.969 beats 0.605
+  YourMT3+ whole   0.806  slakh 0.966 mdb 0.887 beats 0.565
+  new minus 3.0.0: +0.011 (90% of redraws +0.005 to +0.016)
+== snare ['beats', 'mdb', 'slakh'] {'slakh': 17205, 'mdb': 1382, 'beats': 592}
+  NEW              0.895  slakh 0.907 mdb 0.882 beats 0.895
+  3.0.0            0.873  slakh 0.857 mdb 0.844 beats 0.918
+  our network      0.871  slakh 0.849 mdb 0.846 beats 0.917
+  dettato stem     0.869  slakh 0.849 mdb 0.856 beats 0.902
+  YourMT3+ sister  0.849  slakh 0.924 mdb 0.847 beats 0.775
+  YourMT3+ stem    0.713  slakh 0.902 mdb 0.865 beats 0.373
+  YourMT3+ whole   0.700  slakh 0.919 mdb 0.801 beats 0.382
+  new minus 3.0.0: +0.022 (90% of redraws -0.003 to +0.043)
