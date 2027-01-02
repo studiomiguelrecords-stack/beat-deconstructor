@@ -18,8 +18,8 @@ if __name__ == '__main__':
         if f.is_file(): st = {n: v.astype(np.float32) for n, v in np.load(f).items()}
         else: from beatdecon.split import split; st = split(mix * k); np.savez(f, **{n: v.astype(np.float16) for n, v in st.items()})
         each = {}; alone = rich_drums(sd, len(mix), 15 / bpm, 16, each)[0]; gain = np.where(np.abs(alone) > 1e-5, parts['drums'] / np.where(alone == 0, 1, alone), 0) * k; true = [sum((each[c] for c in g if c in each), 0 * mix) * gain for g in (('kick',), ('snare',), ('closed', 'open'), ('perc', 'crash'))]
-        t0 = time.time(); r = rhythm.analyze_audio((mix * k).mean(1)[::2], song=False); o = sum(st[n] for n in ('other', 'guitar', 'piano') if n in st); s = dict(drums=st['drums'], other=o, **{n: st[n] for n in ('bass',) if n in st}); heard = main.ask(mix * k, s, list(s), lambda v: None)
-        four = listen.cut(st['drums']); h = sum((listen.tidy(v, bpm, drums=True) for v in main.drum_hits(st['drums'], four, .5, heard).values()), []); row = []; song = dict(bpm=bpm, steady=1., parts={})
+        t0 = time.time(); r = rhythm.analyze_audio((mix * k).mean(1)[::2], song=False); o = sum(st[n] for n in ('other', 'guitar', 'piano') if n in st); s = dict(drums=st['drums'], other=o, **{n: st[n] for n in ('bass',) if n in st}); four = listen.cut(st['drums']); heard = main.ask(mix * k, s, four, list(s), lambda v: None)
+        h = sum((listen.tidy(v, bpm, drums=True) for v in main.drum_hits(st['drums'], four, .5, heard).values()), []); row = []; song = dict(bpm=bpm, steady=1., parts={})
         for ps in ((36,), (38,), (42,), (46,), (42, 46), (47, 49)):
             x = [dict(q, pitch=0) for q in h if q['pitch'] in ps]; t = [(a_, 0, d) for a_, p, d in truth['drums'] if p in ps]; row.append(score(x, t, .03)[2] if t or x else np.nan)
         row.append(score(main.listen('bass', s['bass'].mean(1), .5, song, heard), truth['bass'])[2] if 'bass' in s else 0)

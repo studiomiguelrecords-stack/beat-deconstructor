@@ -83,44 +83,93 @@ KIT = {35: 36, 36: 36, 37: 38, 38: 38, 39: 38, 40: 38, 42: 42, 44: 42, 46: 46, 4
 
 
 @lru_cache(None)
-def _votes(): return json.loads((FOLDER / 'votes.json').read_text('utf8'))
+def _rules(): return json.loads((FOLDER / 'judge.json').read_text('utf8'))
 
 
-def agree(part, mine, theirs, sens=.5, alone=None):
+def _once(N, gap=.03):
+    """A hit written down as two drums of our six at once (snare 38 and 40, say) is one hit."""
+    out = []
+    for q in sorted(N):
+        if not out or q[0] - out[-1][0] > gap: out.append(q)
+    return out
+
+
+def _same(a, b, tol=.05):
+    """How far two ears agree, 0 to 1. a, b: [(start, pitch)]."""
+    by = {}; n = 0
+    for t, k in sorted(b): by.setdefault(k, []).append(t)
+    for t, k in sorted(a):
+        c = [v for v in by.get(k, ()) if abs(v - t) <= tol]
+        if c: by[k].remove(min(c, key=lambda v: abs(v - t))); n += 1
+    return (2 * n + 1) / (len(a) + len(b) + 2)
+
+
+def _pairs(ears_): return [(a, b) for i, a in enumerate(ears_) for b in ears_[i + 1:]]
+
+
+def accord(mine, theirs):
+    """Who agrees with whom in one part. mine: our notes, theirs: {letter: [(start, end, pitch)]}."""
+    E = dict(o=[(q['t'], q['pitch']) for q in mine], **{c: [(a, k) for a, _, k in N] for c, N in theirs.items()})
+    return [_same(E[a], E[b]) for a, b in _pairs('o' + _rules()['ears'])], min(len(E['w']), 60) + min(len(E['o']), 60) + 1
+
+
+def overall(parts):
+    """The same over all parts of a song. parts: what `accord` said for each."""
+    return [float(v) for v in np.average([a for a, _ in parts], axis=0, weights=[n for _, n in parts])] if parts else None
+
+
+def _share(all_, rule, here, song):
+    """How likely each candidate is a true note."""
+    L = 'o' + _rules()['ears']; v = np.array([[c in p['by'] for c in L] + [p['sure'] if 'o' in p['by'] else 0] for p in all_], float).reshape(-1, len(L) + 1); n = len(L)
+    X = [v, np.stack([v[:, i] * v[:, j] for i in range(n) for j in range(i + 1, n)], 1), (v[:, :n].sum(1, keepdims=True) >= 3) * 1., np.ones((len(v), 1))]
+    for w, c in (('part', here), ('song', song)):
+        if w in rule['looks_at']: z = 2 * np.array(c) - 1; X += [v[:, i:i + 1] * z for i in range(n + 1)] + [np.tile(z, (len(v), 1))]
+    return 1 / (1 + np.exp(-np.concatenate(X, 1) @ np.array(rule['weights'])))
+
+
+def agree(part, mine, theirs, sens=.5, alone=None, song=None):
     """What several ears agree on. part: bass, other or a drum of NAMES. mine: what our own ear heard at sensitivity .5, alone: what it heard at `sens`.
-    theirs: YourMT3+ as {letter: [(start, end, pitch)]}, w on the whole song, s on the stem itself.
-    votes.json says for every mix of votes (O: our ear was sure, o: less sure) how often it was right, and whether to believe it.
-    If the others confirm less than `limit` of what our ear heard, they mishear this sound and our ear decides alone. All chosen on songs that are in no test."""
-    rule = _votes()[part]; table = rule['votes']; all_ = []; by = {}; alone = mine if alone is None else alone
-    for c, N in [('o', mine)] + [(c, [dict(t=a, end=b, pitch=k) for a, b, k in N]) for c, N in theirs.items()]:
+    theirs: {letter: [(start, end, pitch)]}, YourMT3+ on the whole song (w) and on the stem (s), dettato on the stem (d). song: how far the ears agree over all parts (`overall`).
+    judge.json holds for every part either the weights of a judge that looks at who heard the note and how far the ears agree here and in the song,
+    or a table of votes (O: our ear was sure, o: less sure). All learnt on songs that are in no test."""
+    rule = _rules()['parts'][part]; all_ = []; by = {}; alone = mine if alone is None else alone; here = accord(mine, theirs)[0]
+    for c, N in [('o', mine)] + [(c, [dict(t=a, end=b, pitch=k) for a, b, k in theirs[c]]) for c in rule.get('hears', _rules()['ears'])]:
         for q in N:
-            have = lambda p: c in p['by'].lower(); near = [p for p in by.get(q['pitch'], ()) if abs(p['t'] - q['t']) <= .05]; p = min(near, key=lambda p: abs(p['t'] - q['t'])) if near else None
-            if p is None or have(p): p = dict(q, by=''); all_.append(p); by.setdefault(q['pitch'], []).append(p)
-            p['by'] += 'O' if c == 'o' and q['sure'] >= .6 else c
-    own = [len(p['by']) > 1 for p in all_ if 'o' in p['by'].lower()]; out = []
-    if own and np.mean(own) < rule['limit']: return [dict(q) for q in alone]
-    for q in all_:
-        share, yes = table.get(''.join(sorted(q.pop('by'))), (.5, 0))
-        if yes and share >= 1.8 * (.5 - sens) or not yes and sens > .5 and share >= 1 - sens: out.append(dict(q, sure=round(float(np.clip((share - .35) / .6, 0, 1)), 2)))
+            near = [p for p in by.get(q['pitch'], ()) if abs(p['t'] - q['t']) <= .05]; p = min(near, key=lambda p: abs(p['t'] - q['t'])) if near else None
+            if p is None or c in p['by']: p = dict(q, by=''); all_.append(p); by.setdefault(q['pitch'], []).append(p)
+            p['by'] += c
+    out = []; word = lambda p: ''.join(sorted(p['by'].replace('o', 'O') if p.get('sure', 0) >= .6 else p['by']))
+    if 'weights' in rule: P = [(float(v), v >= rule['need']) for v in _share(all_, rule, here, song or here)]
+    else:
+        own = [len(p['by']) > 1 for p in all_ if 'o' in p['by']]
+        if own and np.mean(own) < rule['limit']: return [dict(q) for q in alone]
+        P = [rule['votes'].get(word(p), (.5, 0)) for p in all_]
+    low = rule.get('need', .5); base = rule.get('need', 0)
+    for q, (share, yes) in zip(all_, P):
+        q.pop('by')
+        if yes and (sens >= .5 or share >= base + 1.8 * (.5 - sens) * (1 - base)) or not yes and sens > .5 and share >= 2 * low * (1 - sens): out.append(dict(q, sure=round(float(np.clip((share - .35) / .6, 0, 1)), 2)))
     if sens > .5: out += [dict(q, sure=min(q['sure'], .3)) for q in alone if not any(p['pitch'] == q['pitch'] and abs(p['t'] - q['t']) <= .05 for p in all_)]
     return sorted(out, key=lambda q: (q['t'], q['pitch']))
 
 
-def notes_of_all(part, x, theirs, sens=.5, **how):
-    """Notes of a stem (mono) from all ears. part: bass or other."""
-    out = agree(part, notes(x, .5, **how), theirs, sens, None if sens == .5 else notes(x, sens, **how))
+def notes_of_all(part, x, theirs, sens=.5, song=None, mine=None, **how):
+    """Notes of a stem (mono) from all ears. part: bass or other. mine: our ear's notes at .5, if known."""
+    out = agree(part, mine or notes(x, .5, **how), theirs, sens, None if sens == .5 else notes(x, sens, **how), song)
     for q, p in zip(out, out[1:] if part == 'bass' else ()):
         if q['t'] + .03 < p['t'] < q['end']: q['end'] = p['t']             # a bass plays one note at a time
     for q in out: q['end'] = max(q['end'], q['t'] + .05)
     return _loud(out, x)
 
 
-def drums_of_all(x, four, theirs, sens=.5):
+def by_drum(hits, c): return _once([(a, a + .1, NOTE[c]) for a, d in hits if KIT.get(d, 47) == NOTE[c]])
+
+
+def drums_of_all(x, four, theirs, sens=.5, song=None, mine=None):
     """Hits of the drum stem (mono) from all ears, by part. theirs: {letter: [(start, General MIDI drum)]}."""
-    mine = drums(x, four); alone = mine if sens == .5 else drums(x, four, sens); res = {g: [] for g in mine}; mono = {g: four[g].mean(1) for g in mine}
+    mine = mine or drums(x, four); alone = mine if sens == .5 else drums(x, four, sens); res = {g: [] for g in mine}; mono = {g: four[g].mean(1) for g in mine}
     for c in NAMES:
         g, k = GROUP[c], NOTE[c]; pick = lambda d: [q for q in d.get(g, ()) if q['pitch'] == k]; old = {q['t']: q['vel'] for q in pick(mine) + pick(alone)}
-        N = agree(c, pick(mine), {w: [(a, a + .1, k) for a, d in H if KIT.get(d, 47) == k] for w, H in theirs.items()}, sens, pick(alone))
+        N = agree(c, pick(mine), {w: by_drum(H, c) for w, H in theirs.items()}, sens, pick(alone), song)
         v = np.array([_level(mono[g], q['t'], .03) for q in N]) + 1e-9; top = np.percentile(v, 90) if N else 1
         for q, a in zip(N, v): q['vel'] = old.get(q['t'], int(np.clip(round(112 * (a / top) ** .6), 12, 127))); res[g].append(q)
     return {g: sorted(N, key=lambda q: q['t']) for g, N in res.items()}

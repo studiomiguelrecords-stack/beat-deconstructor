@@ -25,7 +25,7 @@ try {
     $card = [bool] (Get-Command nvidia-smi.exe -ErrorAction SilentlyContinue)
     Write-Host "`nBeat Deconstructor setup`n"
     Write-Host "Folder: $To"
-    Write-Host ("Downloads about {0} GB from the makers' own pages: Python, PyTorch, yt-dlp, ffmpeg, deno, Transformers and the models BS-RoFormer SW and YourMT3+." -f $(if ($card) { '4' } else { '1.5' }))
+    Write-Host ("Downloads about {0} GB from the makers' own pages: Python, PyTorch, yt-dlp, ffmpeg, deno, Transformers and the models BS-RoFormer SW, YourMT3+ and dettato." -f $(if ($card) { '4' } else { '1.5' }))
     Write-Host 'The makers of the splitter model state no licence for it. Use it for yourself; do not sell it or pass it on.'
     Write-Host $(if ($card) { 'NVIDIA card found: it will be used when it has enough free memory.' } else { 'No NVIDIA card found: it works, but takes 15 to 20 minutes for every minute of music.' })
     if (-not $Yes -and (Read-Host "`nContinue? (y/n)") -notmatch '^[yY]') { Write-Host 'Nothing was changed.'; exit 1 }
@@ -61,9 +61,16 @@ try {
         Expand-Archive "$tmp\deno.zip" "$To\bin\js" -Force
     }
 
-    Write-Host '4/5 The splitter model (700 MB) and YourMT3+, which writes down notes (190 MB)'
+    Write-Host '4/5 The splitter model (700 MB) and the networks that write down notes, YourMT3+ (190 MB) and dettato (100 MB)'
     Get-Model 'https://huggingface.co/enerjazzer/BS-ROFO-SW-Fixed/resolve/main/BS-Rofo-SW-Fixed.ckpt' "$To\models\BS-Rofo-SW-Fixed.ckpt" '24e7d35ee9c64415673d3fd33e06a67cac2c103c5df6267ba1576459c775916e'
     Get-Model 'https://github.com/studiomiguelrecords-stack/beat-deconstructor/releases/download/v3.0.0/yourmt3.pt' "$To\models\yourmt3.pt" '3191f74a74d8897beaf6470f1665cdb182969ba6d308eba7b1a78883c00be0bb'
+    foreach ($d in 'dettato', 'dettato-drums', 'dettato-evidence') { New-Item -ItemType Directory -Force "$To\models\dettato\$d" | Out-Null }
+    Get-Model 'https://huggingface.co/kobimusic/dettato/resolve/a0d1e354d282c4ed458b83b287065587979b053e/config.json' "$To\models\dettato\dettato\config.json" 'd56621d0485d9372c96a5a49279217bed7848b3a6c0290af44caf9f63facb0ff'
+    Get-Model 'https://huggingface.co/kobimusic/dettato/resolve/a0d1e354d282c4ed458b83b287065587979b053e/model.safetensors' "$To\models\dettato\dettato\model.safetensors" '696d22c5341c6e3df1bdb5670cb7945b65aa36f06811dfa5dfe73dc06cd53be5'
+    Get-Model 'https://huggingface.co/kobimusic/dettato-drums/resolve/97801f2328e32e4c87b12586aa81121f62cacacb/config.json' "$To\models\dettato\dettato-drums\config.json" '99e1e546a015c9527cde1e58d52e0a6f00ba41f375c685604abd54dd4a0b61e2'
+    Get-Model 'https://huggingface.co/kobimusic/dettato-drums/resolve/97801f2328e32e4c87b12586aa81121f62cacacb/model.safetensors' "$To\models\dettato\dettato-drums\model.safetensors" 'fbdf6243f721dc2e445270671a9361104028d331b6b9d4641ce24102cdef9613'
+    Get-Model 'https://huggingface.co/kobimusic/dettato-evidence/resolve/5633f28ee330a48bc31bdd3f9f98bb1a71206141/config.json' "$To\models\dettato\dettato-evidence\config.json" '5052292c6442556ffc86a849842b227f8a78a31580caa69b63057b2462c769cd'
+    Get-Model 'https://huggingface.co/kobimusic/dettato-evidence/resolve/5633f28ee330a48bc31bdd3f9f98bb1a71206141/model.safetensors' "$To\models\dettato\dettato-evidence\model.safetensors" '25f06767a6ad72a9d409701b11ae500bd54622b3d7ddde8dd51152a148a3833a'
 
     Write-Host '5/5 Check'
     $said = & $python -I "$To\run.py" check | Select-Object -Last 1

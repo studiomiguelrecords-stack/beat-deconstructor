@@ -32,29 +32,44 @@ def keep(folder, song):
 def stem(song, name): return audio.load(song['parts'][name]['stem'])
 
 
+def line(part): return dict(single=part in ('bass', 'vocals'), low=36 if part == 'vocals' else 21, high=67 if part == 'bass' else 91 if part == 'vocals' else 108)
+
+
+def told(part, heard):
+    """What the other ears wrote down for a stem: {letter: notes as (start, end, pitch), or hits as (start, drum)}."""
+    if part == 'drums': return dict(w=heard['song']['hits'], s=heard['drums']['hits'], d=heard['drums']['third'])
+    pick = lambda k: [q[:3] for q in heard[k]['notes'] if k == part or (32 <= q[3] < 40) == (part == 'bass')]
+    return dict(w=pick('song'), s=pick(part), d=heard[part]['third'])
+
+
 def listen(part, x, sens, song, heard):
     """Notes of one part, mono. Bass and voice are one line."""
     from . import listen as ear
-    how = dict(single=part in ('bass', 'vocals'), low=36 if part == 'vocals' else 21, high=67 if part == 'bass' else 91 if part == 'vocals' else 108)
-    if part == 'vocals' or not heard: n = ear.notes(x, sens, **how)       # YourMT3+ was not tested on voices: there our own ear decides alone
-    else: n = ear.notes_of_all('bass' if part == 'bass' else 'other', x, {w: [q[:3] for q in heard[k]['notes'] if k == part or (32 <= q[3] < 40) == (part == 'bass')] for w, k in (('w', 'song'), ('s', part))}, sens, **how)
+    if part == 'vocals' or not heard: n = ear.notes(x, sens, **line(part))       # the other ears were not tested on voices: there our own decides alone
+    else: n = ear.notes_of_all('bass' if part == 'bass' else 'other', x, told(part, heard), sens, heard['accord'], heard['own'][part], **line(part))
     if part == 'bass': n = with_drums(n, song)
     return ear.tidy(n, song['bpm'], 0 if part == 'vocals' else song['steady'])
 
 
-def ask(x, stems, parts, tick):
-    """What YourMT3+ hears in the song and in each stem of `parts`: {where: {notes, hits}}."""
-    from . import ymt
-    parts = [p for p in parts if p in stems]; at = {p: stems[p] for p in parts}
-    if parts: at['song'] = x
-    r = {}
-    for i, (k, v) in enumerate(at.items()): n, h = ymt.listen(v.mean(1), SR, lambda q: tick((i + q) / len(at))); r[k] = dict(notes=n, hits=h)
-    ymt.rest(); return r
+def ask(x, stems, four, parts, tick):
+    """What all ears hear: YourMT3+ in the song and in each stem of `parts`, dettato (third) and our own in each stem, and how far they agree."""
+    from . import ymt, det, listen as ear
+    parts = [p for p in parts if p in stems]; at = {p: stems[p].mean(1) for p in parts}; r = {}
+    if not parts: return r
+    for i, (k, v) in enumerate([*at.items(), ('song', x.mean(1))]): n, h = ymt.listen(v, SR, lambda q: tick(.6 * (i + q) / (len(at) + 1))); r[k] = dict(notes=n, hits=h)
+    ymt.rest()
+    for i, (k, v) in enumerate(at.items()): tick(.6 + .4 * i / len(at)); r[k]['third'] = (det.hits if k == 'drums' else det.notes)(v, SR)
+    det.rest(); r['own'] = {k: ear.drums(v, four) if k == 'drums' else ear.notes(v, .5, **line(k)) for k, v in at.items()}; all_ = []
+    for k in at:
+        t = told(k, r)
+        if k != 'drums': all_.append(ear.accord(r['own'][k], t)); continue
+        for c in ear.NAMES: all_.append(ear.accord([q for q in r['own'][k][ear.GROUP[c]] if q['pitch'] == ear.NOTE[c]], {w: ear.by_drum(H, c) for w, H in t.items()}))
+    r['accord'] = ear.overall(all_); return r
 
 
 def drum_hits(stereo, four, sens, heard):
     from . import listen as ear
-    return ear.drums_of_all(stereo.mean(1), four, {w: heard[k]['hits'] for w, k in (('w', 'song'), ('s', 'drums'))}, sens) if heard else ear.drums(stereo.mean(1), four, sens)
+    return ear.drums_of_all(stereo.mean(1), four, told('drums', heard), sens, heard['accord'], heard['own']['drums']) if heard else ear.drums(stereo.mean(1), four, sens)
 
 
 def with_drums(notes, song):
@@ -169,10 +184,10 @@ def make(source, *rest):
         while d.exists(): d = home() / f'{base} {n}'; n += 1
         (d / 'Stems').mkdir(parents=True); (d / 'working.tmp').write_text(str(os.getpid())); saves = [pool.submit(audio.save, d / 'Original.wav', x)]
         song = dict(title=(title or 'Song') + part, link=link, bpm=r['bpm'], key=r['key'], steady=r['steady'], seconds=round(len(x) / SR, 2), start=start, part=bool(part), parts={}, made=time.strftime('%Y-%m-%d %H:%M')); notes = {}
-        heard = ask(x, s, ['drums'] * bool(set(notes_for) & set(DRUMS)) + [p for p in notes_for if p not in DRUMS and p != 'vocals'], lambda v: say(.64 + .1 * v, 'Listening to the song')); lap('listening')
+        four = ear.cut(s['drums']) if 'drums' in s and set(want) & set(DRUMS) else None; heard = ask(x, s, four, ['drums'] * bool(set(notes_for) & set(DRUMS)) + [p for p in notes_for if p not in DRUMS and p != 'vocals'], lambda v: say(.64 + .1 * v, 'Listening to the song')); lap('listening')
         if heard: (d / 'Working').mkdir(exist_ok=True); (d / 'Working' / 'heard.json').write_text(json.dumps(heard), 'utf8')
         if 'drums' in s and set(want) & set(DRUMS):
-            say(.74, 'Splitting the drums'); whole = s.pop('drums'); (d / 'Working').mkdir(exist_ok=True); saves.append(pool.submit(audio.save, d / 'Working' / 'Drums.wav', whole)); four = ear.cut(whole); hits = {k: ear.tidy(v, r['bpm'], r['steady'], True) for k, v in drum_hits(whole, four, sens, heard if 'drums' in heard else None).items()}; loud = np.sqrt(np.mean(whole ** 2)) + 1e-9
+            say(.74, 'Splitting the drums'); whole = s.pop('drums'); (d / 'Working').mkdir(exist_ok=True); saves.append(pool.submit(audio.save, d / 'Working' / 'Drums.wav', whole)); hits = {k: ear.tidy(v, r['bpm'], r['steady'], True) for k, v in drum_hits(whole, four, sens, heard if 'drums' in heard else None).items()}; loud = np.sqrt(np.mean(whole ** 2)) + 1e-9
             for k, v in four.items():
                 if hits[k] or np.sqrt(np.mean(v ** 2)) > .1 * loud: s[k] = v; notes[k] = hits[k] if 'm' in want.get(k, '') else []
         s.pop('drums', None); s = {p: s[p] for p in ORDER if p in s and p in want}; lap('drums')
@@ -229,7 +244,7 @@ def part_of(song, part):
 def notes_again(folder, part, sens):
     song = read(folder); q = part_of(song, part); sens = min(1., max(0., float(sens))); say(.2, 'Writing the notes')
     if not q.get('midi', True): raise Problem('This track was made without MIDI.')
-    try: heard = json.loads((Path(folder) / 'Working' / 'heard.json').read_text('utf8'))
+    try: heard = json.loads((Path(folder) / 'Working' / 'heard.json').read_text('utf8')); heard = heard if 'own' in heard else None
     except (OSError, ValueError): heard = None                            # a song of an older version: our own ear alone
     if part in DRUMS:
         from . import listen as ear
@@ -271,8 +286,9 @@ def main(argv):
 
 def check():
     import torch                                                        # noqa: F401
-    from . import listen, split, ymt
-    for f in (split.MODEL, ymt.FILE, listen.FOLDER / 'votes.json'):
+    from . import listen, split, ymt, det
+    import dettato, soxr                                                # noqa: F401
+    for f in (split.MODEL, ymt.FILE, listen.FOLDER / 'judge.json', *(det.HOME / f for f in det.FILES)):
         if not f.is_file(): raise Problem(f'The file {f} is missing.')
     for n in ('notes', 'drums', 'cut'):
         if not (listen.FOLDER / f'{n}.npz').is_file(): raise Problem(f'The file {listen.FOLDER / n}.npz is missing.')
