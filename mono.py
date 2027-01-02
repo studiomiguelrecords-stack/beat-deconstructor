@@ -1,7 +1,7 @@
 # compares the free judge with one where a further vote can never count against a note. Choosing songs only, leave one song out; the made beat of fresh_pc.py is a sanity check.
 import sys,os; T=sys.argv[1]; PP=sys.argv[2:]; s=open(T+'/bench/judge.py').read().split("if __name__=='__main__' and do=='cv'")[0].replace("T,do,*PARTS=sys.argv[1:]","T,do=sys.argv[1],''"); exec(s); sys.path.insert(0,'tests')
 from fresh_pc import beat; from beatdecon import main
-_,tr=beat(); h=json.load(open(T+'/songs31/Made beat/Working/heard.json')); ow=h['own']; oth=[k for k in ow if k not in('drums','bass')][0]
+_,tr=beat(); h=json.load(open(T+'/songs32/Made beat/Working/heard.json')); ow=h['own']; oth=[k for k in ow if k not in('drums','bass')][0]
 mt={p:[] for p in ALL}; mt.update(kick=[(a,0) for a,_ in tr['kick']],snare=[(a,0) for a,_ in tr['snare']],closed=[(a,0) for a,_ in tr['hats']],bass=tr['bass'],other=tr['other'])
 mo=dict(ours=dict(drums=[q for g in ow['drums'].values() for q in g],bass=ow['bass'],other=ow[oth])); mY=dict(whole=h['song'],nodrums=h['song'],drums=h['drums'],bass=h['bass'],other=h[oth]); md=dict(drums=[list(q)+[1] for q in h['drums']['third']],bass=[list(q)[:3]+[1] for q in h['bass']['third']],other=[list(q)[:3]+[1] for q in h[oth]['third']])
 _det=det; det=lambda src,who,o: md if src=='made' else _det(src,who,o); SRC['made']=ALL

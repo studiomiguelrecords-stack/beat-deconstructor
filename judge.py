@@ -7,7 +7,7 @@ def songs(src,group):
     if group=='choose' or src=='mdb': yield from _songs(src,group); return
     was=B
     if src=='slakh': B=was/'two'; X=list(_songs(src,group)); B=was; [x[2].setdefault('nodrums',x[2]['whole']) for x in X]; yield from X; return
-    for sd in range(221,231):
+    for sd in range(221,241):
         d=json.loads((B/f'fresh/{sd}.json').read_text()); o=json.loads((B/f'fresh/{sd}-ours.json').read_text()); t={p:[(a,k) for a,k,_ in d['truth'][p]] for p in('bass','other')}|{k:[(a,0) for a,p,_ in d['truth']['drums'] if p==v] for k,v in DR.items()}; yield sd,t,d['ymt'],o,d['bpm'],1.
 from scipy.optimize import minimize
 def det(src,who,o):
