@@ -22,7 +22,7 @@ jobs:
       fail-fast: false
       max-parallel: 20
       matrix:
-        tool: [dettato, basicpitch, adt]
+        tool: [dettato, adt]
         part: "${{ fromJSON(needs.plan.outputs.parts) }}"
     steps:
       - uses: actions/checkout@v4
@@ -30,15 +30,29 @@ jobs:
         with: {python-version: '3.10'}
       - if: needs.plan.outputs.run != '0'
         uses: actions/download-artifact@v4
-        with: {run-id: "${{ needs.plan.outputs.run }}", github-token: "${{ github.token }}", path: in}
+        with: {run-id: "${{ needs.plan.outputs.run }}", github-token: "${{ github.token }}", path: in, pattern: "full-*"}
+      - if: needs.plan.outputs.run != '0'
+        uses: actions/download-artifact@v4
+        with: {run-id: 53227228012, github-token: "${{ github.token }}", path: in/songs, name: songs}
+      - run: rm -rf in/full-try
       - if: needs.plan.outputs.run == '0'
         run: mkdir in && cp $(ls check/drums-*.flac | head -1) $(ls check/notes-*.flac | head -1) in/
       - run: |
           case ${{ matrix.tool }} in
             dettato) pip install -q torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu; pip install -q git+https://github.com/kobimusic/dettato@097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a ;;
-            basicpitch) pip install -q "setuptools<80" basic-pitch pretty_midi ;;
             adt) pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu; pip install -q transformers omegaconf pretty_midi soundfile mir_eval "setuptools<80" pandas tqdm matplotlib h5py joblib ;;
           esac
       - run: python -u rivals.py ${{ matrix.tool }} ${{ matrix.part }} ${{ needs.plan.outputs.of }} in out
       - uses: actions/upload-artifact@v4
         with: {name: "${{ matrix.tool }}-${{ matrix.part }}", path: out, retention-days: 7}
+  small:
+    runs-on: ubuntu-22.04
+    needs: plan
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {run-id: "${{ needs.plan.outputs.run }}", github-token: "${{ github.token }}", path: in, pattern: "full-*"}
+      - uses: actions/download-artifact@v4
+        with: {run-id: 53227228012, github-token: "${{ github.token }}", path: full/songs, name: songs}
+      - run: rm -rf in/full-try; mkdir full/out; cp in/*/*.json full/out/; find full -name '*.flac' -delete; ls full/out | wc -l
+      - uses: actions/upload-artifact@v4
+        with: {name: small, path: full, retention-days: 7}
