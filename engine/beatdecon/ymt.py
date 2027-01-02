@@ -10,6 +10,7 @@ from .audio import ENGINE, Problem
 
 HOME = __import__('pathlib').Path(__file__).parent / 'yourmt3'
 FILE = ENGINE / 'models' / 'yourmt3.pt'
+SISTER = ENGINE / 'models' / 'yourmt3-shifted.pt'         # the same network, but trained with shifted pitch: far better on the drums of beats, weaker on notes
 RATE, LONG = 16000, 32767                               # it listens to 2.05 seconds at a time
 ROOM = 1.3e9                                            # free bytes it wants on a graphics card
 
@@ -45,36 +46,36 @@ def _code():
 
 
 @lru_cache(1)
-def _model(dev):
-    if not FILE.is_file(): raise Problem(f'The file {FILE} is missing.')
+def _model(dev, file):
+    if not file.is_file(): raise Problem(f'The file {file} is missing.')
     _code()
     from model.ymt3 import YourMT3
     from utils.task_manager import TaskManager
     c = json.loads((HOME / 'settings.json').read_text('utf8')); m = YourMT3(audio_cfg=c['audio_cfg'], model_cfg=c['model_cfg'], shared_cfg=c['shared_cfg'], optimizer=None, task_manager=TaskManager(**c['task']), eval_subtask_key=c['eval_subtask_key'], write_output_dir=None)
-    m.load_state_dict(torch.load(FILE, map_location='cpu', weights_only=True, mmap=True)['state_dict'], strict=True); return m.eval().to(dev)
+    m.load_state_dict(torch.load(file, map_location='cpu', weights_only=True, mmap=True)['state_dict'], strict=True); return m.eval().to(dev)
 
 
-def listen(x, rate, tick=lambda share: None):
-    """x: mono. Returns (notes, hits): notes as (start, end, pitch, General MIDI program), hits as (start, General MIDI drum)."""
+def listen(x, rate, tick=lambda share: None, file=None):
+    """x: mono. file: FILE (if not given) or SISTER. Returns (notes, hits): notes as (start, end, pitch, General MIDI program), hits as (start, General MIDI drum)."""
     from math import gcd
-    g = gcd(rate, RATE); y = resample_poly(x, RATE // g, rate // g).astype(np.float32); n = max(1, -(-len(y) // LONG)); y = np.pad(y, (0, n * LONG - len(y))).reshape(n, 1, LONG); dev = pace.device(ROOM); many = 8 if dev == 'cuda' else 1; got = []; i = 0
+    file = file or FILE; g = gcd(rate, RATE); y = resample_poly(x, RATE // g, rate // g).astype(np.float32); n = max(1, -(-len(y) // LONG)); y = np.pad(y, (0, n * LONG - len(y))).reshape(n, 1, LONG); dev = pace.device(ROOM); many = 8 if dev == 'cuda' else 1; got = []; i = 0
     while i < n:
-        pace.breathe(dev); a = _answer(y[i:i + many], dev)
+        pace.breathe(dev); a = _answer(y[i:i + many], dev, file)
         if a is not None: got.append(a); i += many; tick(min(1, i / n)); continue
         torch.cuda.empty_cache()                        # a busy piece filled the card: fewer pieces at once, and only in the end the processor
         if many > 1: many //= 2
         else: rest(); dev = 'cpu'
     from utils.event2note import merge_zipped_note_events_and_ties_to_notes as merge
     from utils.note2event import mix_notes
-    tm = _model(dev).task_manager; at = [LONG * i / RATE for i in range(n)]
+    tm = _model(dev, file).task_manager; at = [LONG * i / RATE for i in range(n)]
     notes = mix_notes([merge(tm.detokenize_list_batches([a[:, c] for a in got], at, return_events=True)[0])[0] for c in range(tm.num_decoding_channels)])
     return [(float(q.onset), float(q.offset), int(q.pitch), int(q.program)) for q in notes if not q.is_drum], [(float(q.onset), int(q.pitch)) for q in notes if q.is_drum]
 
 
-def _answer(y, dev):
+def _answer(y, dev, file):
     """The tokens for some pieces, or None when they do not fit on the card."""
     try:
-        with torch.inference_mode(): return _model(dev).inference(torch.from_numpy(y).to(dev)).cpu().numpy()
+        with torch.inference_mode(): return _model(dev, file).inference(torch.from_numpy(y).to(dev)).cpu().numpy()
     except torch.cuda.OutOfMemoryError:
         return None
 
@@ -82,3 +83,17 @@ def _answer(y, dev):
 def rest():
     """Gives the memory back."""
     _model.cache_clear(); torch.cuda.is_available() and torch.cuda.empty_cache()
+
+
+def shrink(big):
+    """Setup: keeps only the weights of the makers' training file and saves them as SISTER. Everything in it that is not a plain tensor is replaced by nothing."""
+    import pickle
+    class Empty:
+        def __init__(s, *a, **k): pass
+        __setstate__ = __setitem__ = append = extend = lambda s, *a: None
+    class Reader(pickle.Unpickler):
+        def find_class(s, m, n): return super().find_class(m, n) if m.split('.')[0] in ('torch', 'collections') else Empty
+    only = types.ModuleType('only_weights'); only.Unpickler, only.load, only.loads = Reader, pickle.load, pickle.loads
+    w = {k: v for k, v in torch.load(big, map_location='cpu', weights_only=False, pickle_module=only)['state_dict'].items() if not k.startswith('pitchshift')}
+    if len(w) != 655 or not all(isinstance(v, torch.Tensor) for v in w.values()): raise Problem('The second YourMT3+ network is not as expected.')
+    part = SISTER.with_suffix('.part'); torch.save(dict(state_dict=w), part); part.replace(SISTER)

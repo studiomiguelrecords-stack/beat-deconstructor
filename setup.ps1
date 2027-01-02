@@ -25,7 +25,7 @@ try {
     $card = [bool] (Get-Command nvidia-smi.exe -ErrorAction SilentlyContinue)
     Write-Host "`nBeat Deconstructor setup`n"
     Write-Host "Folder: $To"
-    Write-Host ("Downloads about {0} GB from the makers' own pages: Python, PyTorch, yt-dlp, ffmpeg, deno, Transformers and the models BS-RoFormer SW, YourMT3+ and dettato." -f $(if ($card) { '4' } else { '1.5' }))
+    Write-Host ("Downloads about {0} GB from the makers' own pages: Python, PyTorch, yt-dlp, ffmpeg, deno, Transformers and the models BS-RoFormer SW, YourMT3+ and dettato." -f $(if ($card) { '5' } else { '2.5' }))
     Write-Host 'The makers of the splitter model state no licence for it. Use it for yourself; do not sell it or pass it on.'
     Write-Host $(if ($card) { 'NVIDIA card found: it will be used when it has enough free memory.' } else { 'No NVIDIA card found: it works, but takes 15 to 20 minutes for every minute of music.' })
     if (-not $Yes -and (Read-Host "`nContinue? (y/n)") -notmatch '^[yY]') { Write-Host 'Nothing was changed.'; exit 1 }
@@ -61,9 +61,15 @@ try {
         Expand-Archive "$tmp\deno.zip" "$To\bin\js" -Force
     }
 
-    Write-Host '4/5 The splitter model (700 MB) and the networks that write down notes, YourMT3+ (190 MB) and dettato (100 MB)'
+    Write-Host '4/5 The splitter model (700 MB) and the networks that write down notes, YourMT3+ (190 and 760 MB) and dettato (100 MB)'
     Get-Model 'https://huggingface.co/enerjazzer/BS-ROFO-SW-Fixed/resolve/main/BS-Rofo-SW-Fixed.ckpt' "$To\models\BS-Rofo-SW-Fixed.ckpt" '24e7d35ee9c64415673d3fd33e06a67cac2c103c5df6267ba1576459c775916e'
     Get-Model 'https://github.com/studiomiguelrecords-stack/beat-deconstructor/releases/download/v3.0.0/yourmt3.pt' "$To\models\yourmt3.pt" '3191f74a74d8897beaf6470f1665cdb182969ba6d308eba7b1a78883c00be0bb'
+    if (-not (Test-Path "$To\models\yourmt3-shifted.pt")) {          # its sister comes as a training file; only the 190 MB that listen are kept
+        Get-Model 'https://huggingface.co/spaces/mimbres/YourMT3/resolve/5e66c1ea173a8186e0d20432b841d3180cc015b5/amt/logs/2024/mc13_256_g4_all_v7_mt3f_sqr_rms_moe_wf4_n8k2_silu_rope_rp_b80_ps2/checkpoints/model.ckpt' "$tmp\shifted.ckpt" '7427055b51c3c8c86f6a35493cf0741d8db29186052055b59193590a82e6ec01'
+        & $python -I "$To\run.py" shrink "$tmp\shifted.ckpt" | Out-Null
+        if (-not (Test-Path "$To\models\yourmt3-shifted.pt")) { throw 'The second YourMT3+ network could not be unpacked. Run Setup again.' }
+        Remove-Item "$tmp\shifted.ckpt"
+    }
     foreach ($d in 'dettato', 'dettato-drums', 'dettato-evidence') { New-Item -ItemType Directory -Force "$To\models\dettato\$d" | Out-Null }
     Get-Model 'https://huggingface.co/kobimusic/dettato/resolve/a0d1e354d282c4ed458b83b287065587979b053e/config.json' "$To\models\dettato\dettato\config.json" 'd56621d0485d9372c96a5a49279217bed7848b3a6c0290af44caf9f63facb0ff'
     Get-Model 'https://huggingface.co/kobimusic/dettato/resolve/a0d1e354d282c4ed458b83b287065587979b053e/model.safetensors' "$To\models\dettato\dettato\model.safetensors" '696d22c5341c6e3df1bdb5670cb7945b65aa36f06811dfa5dfe73dc06cd53be5'

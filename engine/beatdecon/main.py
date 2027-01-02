@@ -37,9 +37,9 @@ def line(part): return dict(single=part in ('bass', 'vocals'), low=36 if part ==
 
 def told(part, heard):
     """What the other ears wrote down for a stem: {letter: notes as (start, end, pitch), or hits as (start, drum)}."""
-    if part == 'drums': return dict(w=heard['song']['hits'], s=heard['drums']['hits'], d=heard['drums']['third'])
+    if part == 'drums': return dict(w=heard['song']['hits'], s=heard['drums']['hits'], d=heard['drums']['third'], m=heard['sister']['hits'])
     pick = lambda k: [q[:3] for q in heard[k]['notes'] if k == part or (32 <= q[3] < 40) == (part == 'bass')]
-    return dict(w=pick('song'), s=pick(part), d=heard[part]['third'])
+    return dict(w=pick('song'), s=pick(part), d=heard[part]['third'], m=pick('sister'))
 
 
 def listen(part, x, sens, song, heard):
@@ -52,18 +52,19 @@ def listen(part, x, sens, song, heard):
 
 
 def ask(x, stems, four, parts, tick):
-    """What all ears hear: YourMT3+ in the song and in each stem of `parts`, dettato (third) and our own in each stem, and how far they agree."""
+    """What all ears hear: YourMT3+ in the song and in each stem of `parts`, its sister in the song, dettato (third) and our own in each stem, and how far they agree."""
     from . import ymt
     parts = [p for p in parts if p in stems]; at = {p: stems[p].mean(1) for p in parts}; r = {}
     if not parts: return r
     for i, (k, v) in enumerate([*at.items(), ('song', x.mean(1))]): n, h = ymt.listen(v, SR, lambda q: tick(.6 * (i + q) / (len(at) + 1))); r[k] = dict(notes=n, hits=h)
-    ymt.rest(); return with_the_rest(r, at, four, tick)
+    ymt.rest(); return with_the_rest(r, x.mean(1), at, four, tick)
 
 
-def with_the_rest(r, at, four, tick=lambda v: None):
-    """Adds what dettato and our own ear hear in the stems (`at`, mono), and how far all ears agree."""
-    from . import det, listen as ear
-    for i, (k, v) in enumerate(at.items()): tick(.6 + .4 * i / len(at)); r[k]['third'] = (det.hits if k == 'drums' else det.notes)(v, SR)
+def with_the_rest(r, x, at, four, tick=lambda v: None):
+    """Adds what the sister of YourMT3+ hears in the song (x, mono), dettato and our own ear in the stems (`at`, mono), and how far all ears agree."""
+    from . import ymt, det, listen as ear
+    n, h = ymt.listen(x, SR, lambda q: tick(.6 + .2 * q), ymt.SISTER) if 'drums' in at else ([], []); ymt.rest(); r['sister'] = dict(notes=n, hits=h)        # only drums ask her
+    for i, (k, v) in enumerate(at.items()): tick(.8 + .2 * i / len(at)); r[k]['third'] = (det.hits if k == 'drums' else det.notes)(v, SR)
     det.rest(); r['own'] = {k: ear.drums(v, four) if k == 'drums' else ear.notes(v, .5, **line(k)) for k, v in at.items()}; all_ = []
     for k in at:
         t = told(k, r)
@@ -253,8 +254,8 @@ def notes_again(folder, part, sens):
     four = {p: stem(song, p)[:, None] if p in song['parts'] else x for p in DRUMS} if kit else None
     try: heard = json.loads(w.read_text('utf8'))
     except (OSError, ValueError): heard = None                            # our own ear alone
-    if heard and 'own' not in heard:                                       # a song of 3.0.0, which had fewer ears
-        at = {k: x[:, 0] if k == 'drums' else stem(song, k) for k in heard if k != 'song' and (kit if k == 'drums' else k in song['parts'])}; heard = with_the_rest(heard, at, four) if part in at or part in DRUMS and kit else None
+    if heard and 'sister' not in heard:                                    # a song of 3.0.0, which had fewer ears
+        at = {k: x[:, 0] if k == 'drums' else stem(song, k) for k in heard if k not in ('song', 'own', 'accord') and (kit if k == 'drums' else k in song['parts'])}; heard = with_the_rest(heard, audio.load(Path(folder) / 'Original.wav'), at, four) if part in at or part in DRUMS and kit else None
         if heard: w.write_text(json.dumps(heard), 'utf8')
     if part in DRUMS:
         from . import listen as ear
@@ -286,6 +287,7 @@ def main(argv):
         elif name == 'use': r = use(*a[:3])
         elif name == 'sounds': from . import sounds; r = dict(sounds=len(sounds.index(lambda v: say(v, 'Listening to your sounds'))))
         elif name == 'check': r = check()
+        elif name == 'shrink': from . import ymt; ymt.shrink(a[0]); r = {}                    # Setup only
         else: raise Problem('Commands: look <link or file>, make <link or file> [--from 1:20 --to 2:05 --parts kick=wm,bass=m], notes <song> <part> <0..1>, use <song> <part> <number, file or link>, sounds, check')
         tell(done=r); return 0
     except Problem as e: tell(error=str(e)); return 1
@@ -297,7 +299,7 @@ def check():
     import torch                                                        # noqa: F401
     from . import listen, split, ymt, det
     import dettato, soxr                                                # noqa: F401
-    for f in (split.MODEL, ymt.FILE, listen.FOLDER / 'judge.json', *(det.HOME / f for f in det.FILES)):
+    for f in (split.MODEL, ymt.FILE, ymt.SISTER, listen.FOLDER / 'judge.json', *(det.HOME / f for f in det.FILES)):
         if not f.is_file(): raise Problem(f'The file {f} is missing.')
     for n in ('notes', 'drums', 'cut'):
         if not (listen.FOLDER / f'{n}.npz').is_file(): raise Problem(f'The file {listen.FOLDER / n}.npz is missing.')
