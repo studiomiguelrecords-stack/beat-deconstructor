@@ -8,7 +8,6 @@ with tarfile.open(fileobj=line,mode='r|gz',bufsize=1<<20) as t:
     for m in t:
         if time.time()-last>60: last=time.time(); print(f'{(last-t0)/60:.0f} min, {line.n/1e9:.1f} GB, {len(done)} complete, {len(got)} begun',flush=True)
         k=N.match(m.name)
-        if done and '/test/' not in '/'+m.name: break                  # the test part is over
         if not k or not m.isfile(): continue
         d=O/k[1]; d.mkdir(parents=True,exist_ok=True); (d/k[2]).write_bytes(t.extractfile(m).read()); got.setdefault(k[1],set()).add(k[2])
         if len(got[k[1]])==3: done.append(k[1])
