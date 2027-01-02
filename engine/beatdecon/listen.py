@@ -131,7 +131,7 @@ def _share(all_, rule, here, song):
 
 def agree(part, mine, theirs, sens=.5, alone=None, song=None):
     """What several ears agree on. part: bass, other or a drum of NAMES. mine: what our own ear heard at sensitivity .5, alone: what it heard at `sens`.
-    theirs: {letter: [(start, end, pitch)]}, YourMT3+ on the whole song (w) and on the stem (s), dettato on the stem (d). song: how far the ears agree over all parts (`overall`).
+    theirs: {letter: [(start, end, pitch)]}, YourMT3+ on the whole song (w) and on the stem (s), dettato on the stem (d), the sister of YourMT3+ on the whole song (m). song: how far the ears agree over all parts (`overall`).
     judge.json holds for every part either the weights of a judge that looks at who heard the note and how far the ears agree here and in the song,
     or a table of votes (O: our ear was sure, o: less sure). All learnt on songs that are in no test."""
     rule = _rules()['parts'][part]; all_ = []; by = {}; alone = mine if alone is None else alone; here = accord(mine, theirs)[0]
