@@ -1,6 +1,5 @@
 """MIDI files that open the same way in every DAW."""
 import mido
-from .audio import SR
 
 DOUBT, PPQ = .35, 480
 

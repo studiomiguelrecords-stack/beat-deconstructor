@@ -1,6 +1,5 @@
 """The trained ears: which note or drum starts when. Small own networks, taught by tools/teach.py on pieces from tools/school.py."""
 from pathlib import Path
-import numpy as np
 import torch
 from torch import nn
 from torch.nn import functional as F

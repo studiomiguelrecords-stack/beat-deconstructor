@@ -1,10 +1,6 @@
 """The ears: tempo, beat grid, bar 1, phrases, key, energy."""
-import hashlib, json, os
-from pathlib import Path
 import numpy as np
-from . import audio
 
-VERSION = 9
 SR, HOP, NFFT = 22050, 128, 1024
 FPS = SR / HOP
 NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
@@ -221,26 +217,3 @@ def analyze_audio(x, song=True):
     return dict(dur=dur, bpm=round(bpm, 3), t0=float(t0), steady=round(float(steady), 3), first=float(first),
                 last=float(last), key=key, camelot=cam, keyconf=round(kconf, 3), energy=round(energy, 3), bars=bars,
                 phrase=phr, phrase8=int(ph8), hook=int(hook), voc=r3(voc), gap=r3(gap), notes=[r3(v) for v in bc], nov=r3(nov), loud=r3(db[:, 0]), low=r3(db[:, 1]), mid=r3(db[:, 2]))
-
-
-def cache_dir():
-    d = Path(os.environ.get('AUTODJ_HOME') or Path(os.environ.get('APPDATA', Path.home())) / 'Auto DJ Flash')
-    (d / 'cache').mkdir(parents=True, exist_ok=True)
-    return d
-
-
-def analyze(path):
-    path = str(Path(path).resolve()); st = os.stat(path)
-    h = hashlib.sha1(f'{VERSION}|{path}|{st.st_size}|{st.st_mtime_ns}'.encode()).hexdigest()
-    c = cache_dir() / 'cache' / f'{h}.json'
-    if c.is_file():
-        try:
-            return json.loads(c.read_text('utf8'))
-        except ValueError:
-            pass
-    a = analyze_audio(audio.decode(path, SR, 1))
-    a['lufs'], a['peak'] = audio.loudness(path)
-    ar, ti = audio.tags(path)
-    a.update(path=path, artist=ar, title=ti or Path(path).stem)
-    c.write_text(json.dumps(a, ensure_ascii=False), 'utf8')
-    return a

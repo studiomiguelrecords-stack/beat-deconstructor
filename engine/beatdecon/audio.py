@@ -84,5 +84,3 @@ def safe_name(text, longest=70):
 
 
 # rhythm.py (from Auto DJ Flash) asks for these two
-def loudness(path): return -70.0, -70.0
-def tags(path): return '', ''

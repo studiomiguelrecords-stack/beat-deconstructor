@@ -50,7 +50,7 @@ and looked better than it was: .80 instead of .67). `tests/real_parts.py` does i
 `teach_cut.py` also teaches who owns each spot. Long training heats a laptop: `Cool` in `teach.py` holds the card near 78 C.
 
 ### Two ears that vote (2 January 2027)
-**Why:** on full songs YourMT3+ (Chang et al. 2024, Apache 2.0) hears far more than our networks, on beats far less. So both listen and vote (`agree` in `listen.py`, rules in `ears/votes.json`).
+**Why:** on full songs YourMT3+ (Chang et al. 2024, Apache 2.0) hears far more than our networks, on beats far less. So both listen and vote (`agree` in `listen.py`, rules then in `ears/votes.json`).
 A note can be heard by our ear (O: sure, o: less sure), by YourMT3+ in the whole song (w) and in the stem (s). For every mix of votes the table says whether to believe it.
 If YourMT3+ confirms too little of what our ear heard in a part, it mishears that sound and our ear decides alone.
 **Chosen on** 12 songs of Slakh2100, 12 of MDB Drums and 10 made beats; each source counts the same, and one with fewer than 100 true hits of a part has no say. Our own ear stays unless something else is clearly better (.005).
@@ -69,9 +69,34 @@ The made beat of `tests/fresh_pc.py` showed that a first choice lost half of a s
 | chords, melody | .748 | .650 | .604 | .666 |
 
 **Worse than our ear alone** on made beats: bass .88 (was .96), percussion .60 (.69), crash .06 (.67, 8 hits). **Worse than YourMT3+ alone** on crashes, and on the 24 Slakh songs by themselves on every part (chords .76 to .74, bass .85 to .80 by note name).
-**Rivals on the same 24 songs:** dettato (stem): kick .92, snare .67, closed .80, open .48, crash .43, percussion .06, bass .83 by note name (on the whole song .49 as written, ours .47), chords .71. ADT_STR (stem): .87, .83, .38, .07, .03, .19. Each with its own settings; its drum classes are put into our six.
+**Rivals on the same 24 songs:** dettato (stem): kick .92, snare .88 (first printed as .67: its snare is often written as two drums at once, and that was counted as a mistake), closed .83, open .48, crash .44, percussion .06, bass .83 by note name (on the whole song .49 as written, ours .47), chords .71. ADT_STR (stem): .87, .83, .38, .07, .03, .19. Each with its own settings; its drum classes are put into our six.
 **Not compared:** paid programs (no legal free trial without an account), MuScriptor. **Not tested:** voices (our ear alone), songs with guitar and piano in stems of their own.
 **Tried and left out:** YourMT3+ on the song without drums (no gain, a quarter more time), a formula that weighs both ears (worse than voting), Basic Pitch (last in an earlier test).
 **The drum stem in four** measures 6 dB (kick), 9 (snare), 7 (hats) and 2 (percussion) on four made beats: good enough to hear each part, not clean.
 **Speed:** a beat of 1:53 takes 127 s on a GTX 1650: split 57, YourMT3+ 60.
 MDB Drums (Southall et al. 2017, CC BY-NC-SA) was only used to test; nothing of it is in this project.
+
+### A judge over four networks (2 January 2027)
+**Why:** the user asked for the best networks and for combinations of them. New ears: dettato (KobiMusic, Apache 2.0) on each stem, and the sister of YourMT3+ (same makers and licence, trained with shifted pitch) on the whole song.
+**How:** `agree` in `listen.py`, rules in `ears/judge.json`. For every note: who heard it, how sure our ear was, and how far the ears agree in this part and in the whole song. Kick, snare, closed hat, percussion, bass and chords have learnt weights (logistic regression); open hat and crash keep a table of votes, which was better.
+For kick, bass and chords a further vote can never count against a note. A free judge dropped 10 of the 24 kicks of `tests/fresh_pc.py`.
+dettato has no say on percussion (it invents hits), the sister only on hats, crash and percussion.
+**Chosen on** the same 34 songs as before, always scored on a song the weights had not seen; cut-offs too. So that beat of `fresh_pc.py` is no independent test.
+**Final score** (scored once, settings frozen before): 76 full Slakh songs and 20 made beats never used before, and the 11 MDB recordings already used once for 3.0.0. F1, mean of the kinds of music; in brackets Slakh / MDB / beats.
+
+| | 3.0.0 | now | 90 % range of the gain |
+|---|---|---|---|
+| kick | .966 | .977 (.956 / .977 / .997) | +.005 to +.016 |
+| snare | .873 | .895 (.907 / .882 / .895) | -.003 to +.043 |
+| closed hat | .799 | .816 (.878 / .667 / .904) | -.025 to +.067 |
+| open hat | .619 | .628 (.805 / .450 / .631) | -.035 to +.071 |
+| crash | .488 | .593 (.553 / .633 / too few) | -.004 to +.238 |
+| percussion | .532 | .587 (.726 / .311 / .723) | +.017 to +.118 |
+| bass | .892 | .928 (.857 / - / .999) | +.018 to +.058 |
+| chords, melody | .832 | .841 (.782 / - / .901) | -.003 to +.019 |
+
+Sure gains: kick, percussion, bass. **Worse than 3.0.0:** on beats snare (.918 to .895), closed hat (.914 to .904) and open hat (.767 to .631); crash on Slakh (.582 to .553); percussion on MDB (.388 to .311).
+**One network alone is better than the judge:** the sister on crash (.657). Known only from these final songs, so not changed; to be tried next on new songs.
+On `fresh_pc.py` 12 percussion hits are written where none is played. Without the sister there were none, but percussion was worse on the choosing songs (.710 against .753).
+**Cost:** one more network of 190 MB, Setup downloads 760 MB more, and a 16 second beat on a PC without a graphics card takes about 9 to 10 minutes instead of 7.
+**Tried and left out:** MuScriptor medium (weights not for commercial use): no gain on ten beats (within .005), weak on the 4 of 12 full songs it heard before it was stopped; real drums not tried. The sister on the stems: not tried on songs.

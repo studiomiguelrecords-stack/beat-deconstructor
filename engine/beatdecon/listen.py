@@ -5,7 +5,7 @@ import numpy as np
 import torch
 from scipy.signal import resample_poly
 from . import ears, pace
-from .audio import ENGINE, SR, Problem
+from .audio import SR, Problem
 from .notes import flux, track
 
 FOLDER = ears.HERE / 'ears'

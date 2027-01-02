@@ -1,5 +1,5 @@
 """Finds sounds that resemble the ones in the song: in the user's folders, and in a list of free ones on the net."""
-import csv, datetime, hashlib, json, os, re, shutil, urllib.parse, urllib.request
+import csv, datetime, json, os, re, shutil, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
