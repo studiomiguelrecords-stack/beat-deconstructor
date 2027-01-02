@@ -102,3 +102,19 @@ On `fresh_pc.py` 12 percussion hits are written where none is played. Without th
 **Time on this PC** (GTX 1650): 4:00 song 11 minutes, about 7 before; each of the five YourMT3+ passes takes 40 to 55 seconds.
 **Sample finder** (`tests/samples.py`, 51 songs, unchanged code): 158 of 204 added effects found, 2 false finds.
 **Tried and left out:** MuScriptor medium (weights not for commercial use): no gain on ten beats (within .005), weak on the 4 of 12 full songs it heard before it was stopped; real drums not tried. The sister on the stems: not tried on songs.
+
+### New rules for crash, open hat and snare on fresh songs (2 January 2027)
+**Why:** crash and open hat were the weak parts. New learnt rules looked better on the songs used so far (crash .593 to .638, snare .895 to .905, open hat .628 to .646), so they were frozen and scored once on songs nobody had used.
+**Songs:** 100 pieces of STAR Drums drawn by lot and its 14 usable whole songs (Weber, Uhle, Müller, Lang 2025; real music, its drums played again by sampled drum kits), and 40 made beats (241 to 280). The rule was written down before: a part changes when the mean of the three groups is better.
+The whole songs come from MUSDB18, which the splitter and dettato may know. 99 songs were heard on a processor, 15 on a graphics card; the numbers differ a little.
+
+| F1 | whole songs, old / new | pieces, old / new | beats, old / new | mean, old / new | decision |
+|---|---|---|---|---|---|
+| snare | .860 / .833 | .835 / .823 | .920 / .968 | .871 / .875 | new |
+| open hat | .413 / .184 | .535 / .342 | .618 / .817 | .522 / .448 | old stays |
+| crash, ride | .626 / .562 | .562 / .469 | .065 / .093 | .418 / .375 | old stays |
+
+**So crash and open hat are not better than before, and the new snare is a little worse on the STAR songs** (-.027 and -.011) and better on beats (+.048). Probably the new rules had learnt too much from a few kinds of music.
+Not changed, here for the first time on these songs (whole songs / pieces): kick .982 / .961, closed hat .680 / .796, percussion .515 / .398. They were not printed for the 40 beats.
+The sister alone on crash, which had looked better before, is not: .503 / .402 / .055, mean .320.
+**dettato alone is better than the judge on open hats:** .595 / .639 / .522, mean .585. Seen only in this score, so not changed; it needs other songs first. 5935 pieces of STAR are still unused.
