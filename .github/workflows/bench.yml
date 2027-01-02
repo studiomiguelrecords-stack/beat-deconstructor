@@ -19,10 +19,10 @@ jobs:
           GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 https://huggingface.co/spaces/mimbres/YourMT3 space
           D=amt/logs/2024/mc13_256_g4_all_v7_mt3f_sqr_rms_moe_wf4_n8k2_silu_rope_rp_b36_nops/checkpoints/last.ckpt
           curl -fsSL -o space/$D https://huggingface.co/spaces/mimbres/YourMT3/resolve/main/$D
-      - run: python run.py ${{ matrix.part || 0 }} 8 ${{ matrix.part == null && 1 || 0 }}
+      - run: python run.py ${{ matrix.part || 0 }} 18
       - uses: actions/upload-artifact@v4
         with:
-          name: midi-${{ matrix.part == null && 'try' || matrix.part }}
+          name: midi-${{ matrix.part || 0 }}
           path: midi
   all:
     needs: try
@@ -31,5 +31,5 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
     steps: *steps
