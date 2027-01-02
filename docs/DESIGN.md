@@ -99,4 +99,6 @@ Sure gains: kick, percussion, bass. **Worse than 3.0.0:** on beats snare (.918 t
 **One network alone is better than the judge:** the sister on crash (.657). Known only from these final songs, so not changed; to be tried next on new songs.
 On `fresh_pc.py` 12 percussion hits are written where none is played. Without the sister there were none, but percussion was worse on the choosing songs (.710 against .753).
 **Cost:** one more network of 190 MB, Setup downloads 760 MB more, and a 16 second beat on a PC without a graphics card takes about 9 to 10 minutes instead of 7.
+**Time on this PC** (GTX 1650): 4:00 song 11 minutes, about 7 before; each of the five YourMT3+ passes takes 40 to 55 seconds.
+**Sample finder** (`tests/samples.py`, 51 songs, unchanged code): 158 of 204 added effects found, 2 false finds.
 **Tried and left out:** MuScriptor medium (weights not for commercial use): no gain on ten beats (within .005), weak on the 4 of 12 full songs it heard before it was stopped; real drums not tried. The sister on the stems: not tried on songs.
