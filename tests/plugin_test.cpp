@@ -80,7 +80,7 @@ int main (int n, char** a)
     for (int i = 0; i < (int) p.wants.size(); ++i) if (tune == p.wants[(size_t) i].id) tuneAt = i;
     p.sendChangeMessage(); pump (100); e->setSize (980, 720); picture (*e, out.getChildFile ("6 setup.png")); e->setSize (860, 480); picture (*e, out.getChildFile ("7 setup small.png")); e->setSize (980, 720);
     { juce::MemoryBlock s2; p.getStateInformation (s2); Processor q; q.setStateInformation (s2.getData(), (int) s2.getSize()); check (! q.wants[1].midi && q.wants[(size_t) tuneAt].wav && ! q.wants[0].wav, "the choice of tracks is remembered"); }
-    const auto firstSong = p.song->folder; p.makePending(); for (int i = 0; i < 1600 && p.busy; ++i) pump (250);      // without a graphics card it takes minutes
+    const auto firstSong = p.song->folder; p.makePending(); for (int i = 0; i < 4800 && p.busy; ++i) pump (250);      // without a graphics card it takes minutes
     check (! p.problem && p.song->folder != firstSong && p.song->seconds > 9.9 && p.song->seconds < 14.0 && p.song->parts.size() == 2, "a part of the song, kick and melody only: " + juce::String (p.song->seconds, 1) + " s, " + juce::String ((int) p.song->parts.size()) + " parts (" + p.message + ")");
     for (auto& q : p.song->parts) check (q.wantsWav == (q.id == tune) && juce::File (q.midi).existsAsFile(), q.id + " as chosen"); picture (*e, out.getChildFile ("8 part.png")); if (p.song->folder != firstSong) p.song->folder.deleteRecursively(); p.openSong (firstSong);
     p.candidates = { { "Artist - A Song (Official Audio)", "Artist", "https://www.youtube.com/watch?v=x", "YouTube", 184 }, { "A Song", "Somebody", "https://soundcloud.com/x/y", "SoundCloud", 190 } }; p.sendChangeMessage(); picture (*e, out.getChildFile ("5 choose.png"));
