@@ -4,6 +4,7 @@ import numpy as np,soundfile as sf,torch; from beatdecon import split,listen as 
 n,I,O=int(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]); g=json.loads((I/'groups.json').read_text()); s=(g['choose']+g['final'])[n]; O.mkdir(exist_ok=True); torch.set_num_threads(4); t0=time.time(); lap={}
 def say(k): lap[k]=round(time.time()-t0); print(k,lap[k],flush=True)
 x,sr=sf.read(I/s/'mix.flac',dtype='float32',always_2d=True); assert sr==44100; x=np.repeat(x,2,1) if x.shape[1]==1 else x[:,:2]
+if float(sys.argv[4]): x=x[30*sr:int((30+float(sys.argv[4]))*sr)]
 r=rhythm.analyze_audio(x.mean(1)[::2],song=False); say('tempo'); A=split.split(x); say('split'); z=np.zeros_like(x)
 S=dict(whole=x.mean(1),bass=A.get('bass',z).mean(1),drums=A.get('drums',z).mean(1),other=sum((v for k,v in A.items() if k not in('drums','bass','vocals')),z).mean(1)); S['nodrums']=S['bass']+S['other']
 for k in ('bass','drums','other'): sf.write(O/f'{s}-{k}.flac',np.clip(S[k],-1,1),sr)
