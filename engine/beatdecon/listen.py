@@ -119,12 +119,14 @@ def overall(parts):
 
 
 def _share(all_, rule, here, song):
-    """How likely each candidate is a true note."""
-    L = 'o' + _rules()['ears']; v = np.array([[c in p['by'] for c in L] + [p['sure'] if 'o' in p['by'] else 0] for p in all_], float).reshape(-1, len(L) + 1); n = len(L)
-    X = [v, np.stack([v[:, i] * v[:, j] for i in range(n) for j in range(i + 1, n)], 1), (v[:, :n].sum(1, keepdims=True) >= 3) * 1., np.ones((len(v), 1))]
-    for w, c in (('part', here), ('song', song)):
-        if w in rule['looks_at']: z = 2 * np.array(c) - 1; X += [v[:, i:i + 1] * z for i in range(n + 1)] + [np.tile(z, (len(v), 1))]
-    return 1 / (1 + np.exp(-np.concatenate(X, 1) @ np.array(rule['weights'])))
+    """How likely each candidate is a true note. 'mono' rules: a further vote never counts against a note, and an ear counts by how far it agrees with the others."""
+    L = 'o' + rule['hears']; n = len(L); P = _pairs('o' + _rules()['ears']); own = [P.index(p) for p in _pairs(L)]; look = rule['looks_at']; at = [z for w, z in (('part', here), ('song', song)) if w in look]
+    v = np.array([[c in p['by'] for c in L] for p in all_], float).reshape(-1, n); sure = np.array([[p['sure'] if 'o' in p['by'] else 0] for p in all_]).reshape(-1, 1); both = np.stack([v[:, L.index(a)] * v[:, L.index(b)] for a, b in _pairs(L)], 1); one = np.ones((len(v), 1))
+    if 'mono' in look: X = [v - .5, sure] + [(v - .5) * [np.mean([z[P.index(p)] for p in _pairs(L) if c in p]) for c in L] for z in at] + [both] * ('pairs' in look)
+    else:
+        X = [v, sure, both, (v.sum(1, keepdims=True) >= 3) * 1., one]
+        for z in at: z = 2 * np.array(z)[own] - 1; X += [c[:, None] * z for c in np.concatenate([v, sure], 1).T] + [one * z]
+    return 1 / (1 + np.exp(-np.concatenate(X + [one] * ('mono' in look), 1) @ np.array(rule['weights'])))
 
 
 def agree(part, mine, theirs, sens=.5, alone=None, song=None):
@@ -133,7 +135,7 @@ def agree(part, mine, theirs, sens=.5, alone=None, song=None):
     judge.json holds for every part either the weights of a judge that looks at who heard the note and how far the ears agree here and in the song,
     or a table of votes (O: our ear was sure, o: less sure). All learnt on songs that are in no test."""
     rule = _rules()['parts'][part]; all_ = []; by = {}; alone = mine if alone is None else alone; here = accord(mine, theirs)[0]
-    for c, N in [('o', mine)] + [(c, [dict(t=a, end=b, pitch=k) for a, b, k in theirs[c]]) for c in rule.get('hears', _rules()['ears'])]:
+    for c, N in [('o', mine)] + [(c, [dict(t=a, end=b, pitch=k) for a, b, k in theirs[c]]) for c in rule['hears']]:
         for q in N:
             near = [p for p in by.get(q['pitch'], ()) if abs(p['t'] - q['t']) <= .05]; p = min(near, key=lambda p: abs(p['t'] - q['t'])) if near else None
             if p is None or c in p['by']: p = dict(q, by=''); all_.append(p); by.setdefault(q['pitch'], []).append(p)
