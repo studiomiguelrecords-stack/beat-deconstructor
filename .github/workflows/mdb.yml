@@ -3,7 +3,7 @@ name: real drums
 on:
   push:
     branches: [bench]
-    paths: [mdb.py, .github/workflows/mdb.yml]
+    paths: [mdb.py, dett.py, .github/workflows/mdb.yml]
 permissions:
   contents: read
 jobs:
@@ -31,6 +31,7 @@ jobs:
           echo "24e7d35ee9c64415673d3fd33e06a67cac2c103c5df6267ba1576459c775916e  app/engine/models/BS-Rofo-SW-Fixed.ckpt" | sha256sum -c
           curl -fsSL --retry 3 -o y.ckpt https://huggingface.co/spaces/mimbres/YourMT3/resolve/main/amt/logs/2024/mc13_256_g4_all_v7_mt3f_sqr_rms_moe_wf4_n8k2_silu_rope_rp_b36_nops/checkpoints/last.ckpt
           python clean.py y.ckpt app/engine/models/yourmt3.pt
-      - run: python -u full.py ${{ matrix.n }} songs out 0 && rm out/*.flac
+          pip install -q dettato==2.0.1
+      - run: python -u full.py ${{ matrix.n }} songs out 0 && rm -f out/*-bass.flac out/*-other.flac && python -u dett.py out out && rm out/*.flac
       - uses: actions/upload-artifact@v4
         with: {name: "mdb-${{ matrix.n }}", path: out, retention-days: 7}

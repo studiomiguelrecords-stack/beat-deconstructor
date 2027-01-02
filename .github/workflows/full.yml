@@ -2,22 +2,34 @@ name: full songs
 on:
   push:
     branches: [bench]
-    paths: [full.py, clean.py, .github/workflows/full.yml]
+    paths: [full.py, pick.py, dett.py, .github/workflows/full.yml]
 permissions:
   contents: read
-  actions: read
 jobs:
-  try:
+  pick:
     runs-on: ubuntu-22.04
-    timeout-minutes: 40
-    steps: &steps
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy scipy soundfile && python -u pick.py songs
+      - uses: actions/upload-artifact@v4
+        with: {name: songs, path: songs, compression-level: 0, retention-days: 7}
+  full:
+    needs: pick
+    runs-on: ubuntu-22.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+    steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with: {ref: test-3, path: app}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - uses: actions/download-artifact@v4
-        with: {name: songs, path: songs, run-id: 53227228012, github-token: "${{ github.token }}"}
+        with: {name: songs, path: songs}
       - run: |
           pip install -q torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
           pip install -q -r app/engine/requirements.txt transformers==4.45.1 einops==0.8.1
@@ -26,15 +38,7 @@ jobs:
           echo "24e7d35ee9c64415673d3fd33e06a67cac2c103c5df6267ba1576459c775916e  app/engine/models/BS-Rofo-SW-Fixed.ckpt" | sha256sum -c
           curl -fsSL --retry 3 -o y.ckpt https://huggingface.co/spaces/mimbres/YourMT3/resolve/main/amt/logs/2024/mc13_256_g4_all_v7_mt3f_sqr_rms_moe_wf4_n8k2_silu_rope_rp_b36_nops/checkpoints/last.ckpt
           python clean.py y.ckpt app/engine/models/yourmt3.pt
-      - run: python -u full.py ${{ matrix.n || 0 }} songs out ${{ github.job == 'try' && 20 || 0 }}
+          pip install -q dettato==2.0.1
+      - run: python -u full.py ${{ matrix.n }} songs out 0 && python -u dett.py out out && rm out/*.flac
       - uses: actions/upload-artifact@v4
-        with: {name: "full-${{ github.job == 'try' && 'try' || matrix.n }}", path: out, compression-level: 0, retention-days: 7}
-  full:
-    needs: try
-    runs-on: ubuntu-22.04
-    timeout-minutes: 340
-    strategy:
-      fail-fast: false
-      matrix:
-        n: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35]
-    steps: *steps
+        with: {name: "new-${{ matrix.n }}", path: out, retention-days: 7}
