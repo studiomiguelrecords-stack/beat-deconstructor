@@ -3,6 +3,7 @@ Only what is needed to run the six-stem weights. Layout of the weights after Phi
 import torch
 import torch.nn.functional as F
 from torch import nn
+from . import pace
 
 BANDS = [2] * 24 + [4] * 12 + [12] * 8 + [24] * 8 + [48] * 8 + [128, 129]
 STEMS = ['bass', 'drums', 'other', 'vocals', 'guitar', 'piano']
@@ -85,10 +86,10 @@ def load(path, device):
 
 def split(x, path, say=lambda s: None, overlap=1.25):
     """x: numpy (samples, 2) to {stem: numpy (samples, 2)}. Takes the graphics card when there is one with enough memory."""
-    dev = 'cuda' if torch.cuda.is_available() and torch.cuda.mem_get_info()[0] > 2.2e9 else 'cpu'
+    dev = pace.device(2.2e9)
     try: return _split(x, path, say, overlap, dev)
-    except torch.cuda.OutOfMemoryError:
-        torch.cuda.empty_cache(); return _split(x, path, say, overlap, 'cpu')
+    except torch.cuda.OutOfMemoryError: pass
+    torch.cuda.empty_cache(); return _split(x, path, say, overlap, 'cpu')      # outside of the except, which would keep the card's memory
 
 
 def _split(x, path, say, overlap, dev):
@@ -98,7 +99,7 @@ def _split(x, path, say, overlap, dev):
     starts = list(range(0, n + edge, step))
     with torch.inference_mode():
         for i, a in enumerate(starts):
-            y = m(t[:, a:a + SIZE].to(dev)); lo = max(0, edge - a); hi = min(SIZE, n + edge - a); s = slice(a + lo - edge, a + hi - edge)
+            pace.breathe(dev); y = m(t[:, a:a + SIZE].to(dev)); lo = max(0, edge - a); hi = min(SIZE, n + edge - a); s = slice(a + lo - edge, a + hi - edge)
             out[..., s] += y[..., lo:hi] * win[lo:hi]; total[s] += win[lo:hi]; say((i + 1) / len(starts))
     out /= total; del m
     if dev == 'cuda': torch.cuda.empty_cache()

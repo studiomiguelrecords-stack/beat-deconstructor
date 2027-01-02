@@ -3,7 +3,7 @@ from functools import lru_cache
 import numpy as np
 import torch
 from scipy.signal import resample_poly
-from . import ears
+from . import ears, pace
 from .audio import ENGINE, SR, Problem
 from .notes import flux, track
 
@@ -14,7 +14,7 @@ NOTE = dict(kick=36, snare=38, closed=42, open=46, crash=49, perc=47)
 NEED = dict(notes=.45, bass=.45, drums=(.6, .55, .5, .5, .3, .6))          # how sure the ear must be at sensitivity 0.5, set on test pieces
 
 
-def card(need=1.0e9): return 'cuda' if torch.cuda.is_available() and torch.cuda.mem_get_info()[0] > need else 'cpu'
+def card(need=1.0e9): return pace.device(need)
 
 
 @lru_cache(None)
@@ -30,7 +30,7 @@ def _hear(name, x, rate, hop, long=12., edge=1.):
     dev = card(); m = ear(name, dev); n = len(x); L, E = int(long * rate) // hop * hop, int(edge * rate) // hop * hop; frames = n // hop + 1; out = None; y = np.pad(x, (E, E + L)); starts = list(range(0, max(1, n), L - 2 * E)); two = 2 if dev == 'cuda' else 1
     with torch.inference_mode():
         for i in range(0, len(starts), two):
-            p = np.stack([y[a:a + L] for a in starts[i:i + two]]); top = np.abs(p).max(1, keepdims=True)
+            pace.breathe(dev); p = np.stack([y[a:a + L] for a in starts[i:i + two]]); top = np.abs(p).max(1, keepdims=True)
             o = torch.sigmoid(m(torch.from_numpy(p.astype(np.float32)).to(dev))).cpu().numpy() * (top > 1e-4)[:, None, None]
             if out is None: out = np.zeros((o.shape[1], frames, o.shape[3]), np.float32)
             for a, q in zip(starts[i:i + two], o): f = a // hop; e = E // hop; k = min((L - 2 * E) // hop, frames - f); out[:, f:f + k] = q[:, e:e + k]
@@ -78,11 +78,41 @@ def _level(x, t, far=.05):
 def _need(base, sens): return float(np.clip(base + (.5 - sens) * .7, .08, .93))
 
 
-def notes(x, sens=.5, single=False, low=21, high=108):
-    """Notes of a stem (mono, 44.1 kHz). single: one voice, a new note ends the one before."""
+# How far to believe a note: a start, heard by YourMT3+, how sure our own ear is (alone, and when YourMT3+ hears it too), an overtone of a note YourMT3+ hears, height.
+# Fitted on real trackouts that are in no test (52 songs, 3,841 possible notes).
+BELIEF = [-1.8601, 3.8023, 0.9859, 0.4673, -0.3765, -0.0444]
+
+
+def sure(x):
+    """How sure our own ear is of a start and of a sounding note at every moment (mono, 44.1 kHz). None for silence."""
     y = resample_poly(x, 1, 2).astype(np.float32); top = np.abs(y).max(initial=0)
-    if top < 1e-4: return []
-    o = _hear('notes', y / top * .7, ears.RATE, ears.HOP); need = _need(NEED['bass' if single else 'notes'], sens); S = o[1]; out = []; fps = ears.FPS; dur = len(x) / SR; found = [q for q in _tops(o[0], need) if low <= q[1] + ears.LOW <= high]
+    return _hear('notes', y / top * .7, ears.RATE, ears.HOP) if top >= 1e-4 else None
+
+
+def both(x, theirs, sens=.5, low=21, high=108):
+    """The notes of a stem from two ears: `theirs` from YourMT3+ (start, end, pitch, program) and our own, each note weighed by what both heard."""
+    o = sure(x)
+    if o is None: return []
+    fps = ears.FPS; r = int(np.ceil(.05 * fps)); all_ = [dict(t=a, end=b, pitch=k, by={'theirs'}) for a, b, k, _ in theirs]
+    for who, more in (('ours', notes(x, .5, heard=o)), ('faint', [dict(t=f / fps, end=f / fps + .1, pitch=k + ears.LOW) for f, k, _ in _tops(o[0], .2)])):
+        for q in more:
+            p = next((p for p in all_ if p['pitch'] == q['pitch'] and abs(p['t'] - q['t']) < .06), None)
+            if p is None: all_.append(dict(t=q['t'], end=q['end'], pitch=q['pitch'], by={who}))
+            else: p['by'].add(who)
+    first = [p for p in all_ if 'theirs' in p['by']]; out = []; need = _need(.5, sens)
+    for q in all_:
+        if not max(21, low) <= q['pitch'] <= min(108, high): continue
+        i = int(round(q['t'] * fps)); h = o[0][max(0, i - r):i + r + 1, q['pitch'] - ears.LOW]; h = float(np.clip(h.max(initial=0), .01, .99)); h = np.log(h / (1 - h)); y = 'theirs' in q['by']
+        over = not y and any(q['pitch'] - p['pitch'] in (12, 19, 24) and abs(p['t'] - q['t']) < .06 for p in first); p = 1 / (1 + np.exp(-np.dot(BELIEF, [1, y, h, y * h / 4, over, (q['pitch'] - 60) / 24])))
+        if p >= need: out.append(dict(t=float(q['t']), end=float(max(q['end'], q['t'] + .05)), pitch=q['pitch'], sure=round(float(np.clip(.2 + .8 * (p - need) / (1 - need), 0, 1)), 2)))
+    return _loud(sorted(out, key=lambda q: (q['t'], q['pitch'])), x)
+
+
+def notes(x, sens=.5, single=False, low=21, high=108, heard=None):
+    """Notes of a stem (mono, 44.1 kHz) from our own ear. single: one voice, a new note ends the one before. heard: what sure() said."""
+    o = sure(x) if heard is None else heard
+    if o is None: return []
+    need = _need(NEED['bass' if single else 'notes'], sens); S = o[1]; out = []; fps = ears.FPS; dur = len(x) / SR; found = [q for q in _tops(o[0], need) if low <= q[1] + ears.LOW <= high]
     if single:
         keep = []
         for q in sorted(found):                                       # two starts at once: the surer one
@@ -165,7 +195,7 @@ def cut(stereo):
     dev = card(); m = ear('cut', dev); H, F = m.HOP, m.FFT; n = len(stereo); t = torch.from_numpy(stereo.T.copy()).float(); long = H * 1200; edge = H * 60; step = long - 2 * edge; out = np.zeros((4, n, 2), np.float32); t = torch.nn.functional.pad(t, (edge, edge + long)); top = float(t.abs().max()) + 1e-6; fade = torch.ones(long, device=dev); r = torch.linspace(0, 1, edge, device=dev); fade[:edge], fade[-edge:] = r, r.flip(0)
     with torch.inference_mode():
         for a in range(0, n + edge, step + edge):
-            p = t[:, a:a + long]
+            pace.breathe(dev); p = t[:, a:a + long]
             if p.shape[1] < long: p = torch.nn.functional.pad(p, (0, long - p.shape[1]))
             p = p.to(dev); S = m.spectrum(p / top)
             M = m(m.spectrum(p.mean(0, keepdim=True) / top))[0]

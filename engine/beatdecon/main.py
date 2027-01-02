@@ -234,7 +234,7 @@ def use(folder, part, what):
 def main(argv):
     try:
         for s in (sys.stdout, sys.stderr): s.reconfigure(encoding='utf8')
-        name, *a = argv or ['']
+        name, *a = argv or ['']; from . import pace; pace.gently()
         if name == 'make': r = make(*a)
         elif name == 'look': r = look(a[0])
         elif name == 'notes': r = notes_again(*a[:3])

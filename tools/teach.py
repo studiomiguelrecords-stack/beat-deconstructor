@@ -148,7 +148,7 @@ if __name__ == '__main__':
         model.load_state_dict(d)
     if '--grow' in sys.argv:                                       # --grow <small.pt> <channels> <wide>: a bigger ear that starts from a small one
         g = sys.argv.index('--grow'); model = grow(torch.load(sys.argv[g + 1], map_location='cpu', weights_only=True), ears.NoteEar(int(sys.argv[g + 2]), int(sys.argv[g + 3]))).cuda(); print('grown to', sum(p.numel() for p in model.parameters()) / 1e6, 'million')
-    opt = torch.optim.AdamW(model.parameters(), 2e-3 if '--on' not in sys.argv else 1e-3, weight_decay=1e-2, fused=True); sc = torch.amp.GradScaler('cuda'); B = int(sys.argv[sys.argv.index('--batch') + 1]) if '--batch' in sys.argv else 8 if what == 'notes' else 12; n = int((4 if what == "notes" else 6) * rate) // hop * hop; frames = n // hop + 1; t0 = last = time.time(); step = 0; best = 0; avg = []
+    opt = torch.optim.AdamW(model.parameters(), 2e-3 if '--on' not in sys.argv else 1e-3, weight_decay=1e-2, fused=True); sc = torch.amp.GradScaler('cuda'); B = int(sys.argv[sys.argv.index('--batch') + 1]) if '--batch' in sys.argv else 8 if what == 'notes' else 12; n = int((float(sys.argv[sys.argv.index("--long") + 1]) if "--long" in sys.argv else 4 if what == "notes" else 6) * rate) // hop * hop; frames = n // hop + 1; t0 = last = time.time(); step = 0; best = 0; avg = []
     slow = {k: v.detach().clone() for k, v in model.state_dict().items()}
 
     names = [(f.name, len(np.load(f)['y'])) for f in sorted((folder / 'learn').glob(f'{what}-*.npz')) if '.part' not in f.name]; begin = np.cumsum([0] + [k for _, k in names])
