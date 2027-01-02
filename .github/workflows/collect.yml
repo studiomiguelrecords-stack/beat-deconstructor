@@ -1,0 +1,25 @@
+name: collect
+on:
+  push:
+    branches: [bench]
+    paths: [collect.py, .github/workflows/collect.yml]
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q "numpy<2.3" scipy soundfile pretty_midi "setuptools<80" && df -h . && python -u collect.py 2 out && ls out
+      - uses: actions/upload-artifact@v4
+        with: {name: try, path: out, compression-level: 0}
+  whole:
+    needs: try
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q "numpy<2.3" scipy soundfile pretty_midi "setuptools<80" && python -u collect.py 105 out
+      - uses: actions/upload-artifact@v4
+        with: {name: pieces, path: out, compression-level: 0}
