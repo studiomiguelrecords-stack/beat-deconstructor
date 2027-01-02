@@ -53,11 +53,16 @@ def listen(part, x, sens, song, heard):
 
 def ask(x, stems, four, parts, tick):
     """What all ears hear: YourMT3+ in the song and in each stem of `parts`, dettato (third) and our own in each stem, and how far they agree."""
-    from . import ymt, det, listen as ear
+    from . import ymt
     parts = [p for p in parts if p in stems]; at = {p: stems[p].mean(1) for p in parts}; r = {}
     if not parts: return r
     for i, (k, v) in enumerate([*at.items(), ('song', x.mean(1))]): n, h = ymt.listen(v, SR, lambda q: tick(.6 * (i + q) / (len(at) + 1))); r[k] = dict(notes=n, hits=h)
-    ymt.rest()
+    ymt.rest(); return with_the_rest(r, at, four, tick)
+
+
+def with_the_rest(r, at, four, tick=lambda v: None):
+    """Adds what dettato and our own ear hear in the stems (`at`, mono), and how far all ears agree."""
+    from . import det, listen as ear
     for i, (k, v) in enumerate(at.items()): tick(.6 + .4 * i / len(at)); r[k]['third'] = (det.hits if k == 'drums' else det.notes)(v, SR)
     det.rest(); r['own'] = {k: ear.drums(v, four) if k == 'drums' else ear.notes(v, .5, **line(k)) for k, v in at.items()}; all_ = []
     for k in at:
@@ -244,13 +249,17 @@ def part_of(song, part):
 def notes_again(folder, part, sens):
     song = read(folder); q = part_of(song, part); sens = min(1., max(0., float(sens))); say(.2, 'Writing the notes')
     if not q.get('midi', True): raise Problem('This track was made without MIDI.')
-    try: heard = json.loads((Path(folder) / 'Working' / 'heard.json').read_text('utf8')); heard = heard if 'own' in heard else None
-    except (OSError, ValueError): heard = None                            # a song of an older version: our own ear alone
+    w = Path(folder) / 'Working' / 'heard.json'; kit = next((f for f in (w.with_name('Drums.wav'), Path(folder) / 'Stems' / 'Drums.wav') if f.is_file()), None); x = audio.load(kit)[:, None] if kit else None
+    four = {p: stem(song, p)[:, None] if p in song['parts'] else x for p in DRUMS} if kit else None
+    try: heard = json.loads(w.read_text('utf8'))
+    except (OSError, ValueError): heard = None                            # our own ear alone
+    if heard and 'own' not in heard:                                       # a song of 3.0.0, which had fewer ears
+        at = {k: x[:, 0] if k == 'drums' else stem(song, k) for k in heard if k != 'song' and (kit if k == 'drums' else k in song['parts'])}; heard = with_the_rest(heard, at, four) if part in at or part in DRUMS and kit else None
+        if heard: w.write_text(json.dumps(heard), 'utf8')
     if part in DRUMS:
         from . import listen as ear
-        f = next((f for f in (Path(folder) / 'Working' / 'Drums.wav', Path(folder) / 'Stems' / 'Drums.wav') if f.is_file()), None)
-        if not f: raise Problem('The drum stem of this song is missing.')
-        x = audio.load(f)[:, None]; q['notes'] = drum_hits(x, {p: stem(song, p)[:, None] if p in song['parts'] else x for p in DRUMS}, sens, heard)[part]; q['notes'] = ear.tidy(q['notes'], song['bpm'], song['steady'], True)
+        if not kit: raise Problem('The drum stem of this song is missing.')
+        q['notes'] = drum_hits(x, four, sens, heard)[part]; q['notes'] = ear.tidy(q['notes'], song['bpm'], song['steady'], True)
     else:
         from . import fx
         q['notes'] = fx.without(listen(part, stem(song, part), sens, song, heard), song.get('slides', {}).get(part, []))
