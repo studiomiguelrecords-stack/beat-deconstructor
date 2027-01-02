@@ -4,3 +4,5 @@
 - **Beats:** 241 to 280, never used.
 - **Drums:** BD kick; SD, SS, CLP snare; CHH, PHH closed hat; OHH open hat; CRC, CHC, SPC, RD, RB crash; all others percussion. Within 50 ms, every answer counts.
 - **Decision:** a part gets its new rule when the mean of the three groups is better than what is installed. Both numbers are reported either way. Every candidate is frozen here before the score.
+- **Counting:** hits of the same drum closer than 30 ms are one hit (a snare and a clap together, say), in the answers as in what the ears write. `score_star.py` holds the whole count and was written before any song was scored.
+- **Put off:** two more networks, ADTOF and DrumUNet, are not tried yet. If they are, they get other songs of the 5935 that were not drawn.
