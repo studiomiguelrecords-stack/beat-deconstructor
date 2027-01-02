@@ -32,12 +32,29 @@ def keep(folder, song):
 def stem(song, name): return audio.load(song['parts'][name]['stem'])
 
 
-def listen(part, x, sens, song):
+def listen(part, x, sens, song, heard):
     """Notes of one part, mono. Bass and voice are one line."""
     from . import listen as ear
-    n = ear.notes(x, sens, single=part in ('bass', 'vocals'), low=21 if part == 'bass' else 36 if part == 'vocals' else 21, high=67 if part == 'bass' else 91 if part == 'vocals' else 108)
+    how = dict(single=part in ('bass', 'vocals'), low=36 if part == 'vocals' else 21, high=67 if part == 'bass' else 91 if part == 'vocals' else 108)
+    if part == 'vocals' or not heard: n = ear.notes(x, sens, **how)       # YourMT3+ was not tested on voices: there our own ear decides alone
+    else: n = ear.notes_of_all('bass' if part == 'bass' else 'other', x, {w: [q[:3] for q in heard[k]['notes'] if k == part or (32 <= q[3] < 40) == (part == 'bass')] for w, k in (('w', 'song'), ('s', part))}, sens, **how)
     if part == 'bass': n = with_drums(n, song)
     return ear.tidy(n, song['bpm'], 0 if part == 'vocals' else song['steady'])
+
+
+def ask(x, stems, parts, tick):
+    """What YourMT3+ hears in the song and in each stem of `parts`: {where: {notes, hits}}."""
+    from . import ymt
+    parts = [p for p in parts if p in stems]; at = {p: stems[p] for p in parts}
+    if parts: at['song'] = x
+    r = {}
+    for i, (k, v) in enumerate(at.items()): n, h = ymt.listen(v.mean(1), SR, lambda q: tick((i + q) / len(at))); r[k] = dict(notes=n, hits=h)
+    ymt.rest(); return r
+
+
+def drum_hits(stereo, four, sens, heard):
+    from . import listen as ear
+    return ear.drums_of_all(stereo.mean(1), four, {w: heard[k]['hits'] for w, k in (('w', 'song'), ('s', 'drums'))}, sens) if heard else ear.drums(stereo.mean(1), four, sens)
 
 
 def with_drums(notes, song):
@@ -145,15 +162,17 @@ def make(source, *rest):
     tempo = pool.submit(lambda: rhythm.analyze_audio(audio.resample_poly(x.mean(1), 1, 2).astype(np.float32), song=False)); known = pool.submit(sounds.index) if notes_for else None      # meanwhile, on the processor
     d = None
     try:
-        s = split.split(x, lambda v: say(.12 + .6 * v, 'Splitting the song')); lap('splitting')
-        say(.72, 'Finding tempo, bar 1 and key'); r = tempo.result(); bar = 240 / r['bpm']; pad = (-r['t0']) % bar; pad = 0 if bar - pad < .02 or pad < .001 else pad; z = np.zeros((int(round(pad * SR)), 2), np.float32); full = int(round(np.ceil((len(z) + len(x)) / SR / bar - 1e-4) * bar * SR)); tail = np.zeros((max(0, full - len(z) - len(x)), 2), np.float32); shift = lambda v: np.concatenate([z, v, tail])
+        s = split.split(x, lambda v: say(.12 + .5 * v, 'Splitting the song')); lap('splitting')
+        say(.62, 'Finding tempo, bar 1 and key'); r = tempo.result(); bar = 240 / r['bpm']; pad = (-r['t0']) % bar; pad = 0 if bar - pad < .02 or pad < .001 else pad; z = np.zeros((int(round(pad * SR)), 2), np.float32); full = int(round(np.ceil((len(z) + len(x)) / SR / bar - 1e-4) * bar * SR)); tail = np.zeros((max(0, full - len(z) - len(x)), 2), np.float32); shift = lambda v: np.concatenate([z, v, tail])
         x = shift(x); s = {k: shift(v) for k, v in s.items()}; lap('tempo')                          # bar 1 now sits on a bar line and the end too, like the MIDI
         _sweep(); part = f" {clock(start)}-{clock(start + (len(x) - len(z) - len(tail)) / SR)}" if start or stop else ''; base = audio.safe_name(title, 60) + part.replace(':', '.'); d = home() / base; n = 2
         while d.exists(): d = home() / f'{base} {n}'; n += 1
         (d / 'Stems').mkdir(parents=True); (d / 'working.tmp').write_text(str(os.getpid())); saves = [pool.submit(audio.save, d / 'Original.wav', x)]
         song = dict(title=(title or 'Song') + part, link=link, bpm=r['bpm'], key=r['key'], steady=r['steady'], seconds=round(len(x) / SR, 2), start=start, part=bool(part), parts={}, made=time.strftime('%Y-%m-%d %H:%M')); notes = {}
+        heard = ask(x, s, ['drums'] * bool(set(notes_for) & set(DRUMS)) + [p for p in notes_for if p not in DRUMS and p != 'vocals'], lambda v: say(.64 + .1 * v, 'Listening to the song')); lap('listening')
+        if heard: (d / 'Working').mkdir(exist_ok=True); (d / 'Working' / 'heard.json').write_text(json.dumps(heard), 'utf8')
         if 'drums' in s and set(want) & set(DRUMS):
-            say(.74, 'Splitting the drums'); whole = s.pop('drums'); (d / 'Working').mkdir(exist_ok=True); saves.append(pool.submit(audio.save, d / 'Working' / 'Drums.wav', whole)); four = ear.cut(whole); hits = {k: ear.tidy(v, r['bpm'], r['steady'], True) for k, v in ear.drums(whole.mean(1), four, sens).items()}; loud = np.sqrt(np.mean(whole ** 2)) + 1e-9
+            say(.74, 'Splitting the drums'); whole = s.pop('drums'); (d / 'Working').mkdir(exist_ok=True); saves.append(pool.submit(audio.save, d / 'Working' / 'Drums.wav', whole)); four = ear.cut(whole); hits = {k: ear.tidy(v, r['bpm'], r['steady'], True) for k, v in drum_hits(whole, four, sens, heard if 'drums' in heard else None).items()}; loud = np.sqrt(np.mean(whole ** 2)) + 1e-9
             for k, v in four.items():
                 if hits[k] or np.sqrt(np.mean(v ** 2)) > .1 * loud: s[k] = v; notes[k] = hits[k] if 'm' in want.get(k, '') else []
         s.pop('drums', None); s = {p: s[p] for p in ORDER if p in s and p in want}; lap('drums')
@@ -161,7 +180,7 @@ def make(source, *rest):
         if not s: raise Problem('None of the chosen tracks plays in this part of the song.')
         for i, p in enumerate(s):
             wav, mid = 'w' in want[p], 'm' in want[p]; f = d / 'Stems' / (file_name(song, p.capitalize()) + '.wav') if wav else d / 'Working' / f'{p.capitalize()}.wav'; f.parent.mkdir(exist_ok=True); saves.append(pool.submit(audio.save, f, s[p]))
-            if p not in DRUMS and mid: say(.78 + .012 * i, f'Writing the notes: {p}'); notes[p] = listen(p, s[p].mean(1), sens, song)
+            if p not in DRUMS and mid: say(.78 + .012 * i, f'Writing the notes: {p}'); notes[p] = listen(p, s[p].mean(1), sens, song, heard)
             song['parts'][p] = dict(stem=str(f), notes=notes.get(p, []), sens=sens, wav=wav, midi=mid)
         from . import fx
         say(.88, 'Looking for samples and effects'); found, left, song['slides'] = fx.samples(s, {p: song['parts'][p]['notes'] for p in s}); song['samples'] = []
@@ -210,14 +229,16 @@ def part_of(song, part):
 def notes_again(folder, part, sens):
     song = read(folder); q = part_of(song, part); sens = min(1., max(0., float(sens))); say(.2, 'Writing the notes')
     if not q.get('midi', True): raise Problem('This track was made without MIDI.')
+    try: heard = json.loads((Path(folder) / 'Working' / 'heard.json').read_text('utf8'))
+    except (OSError, ValueError): heard = None                            # a song of an older version: our own ear alone
     if part in DRUMS:
         from . import listen as ear
         f = next((f for f in (Path(folder) / 'Working' / 'Drums.wav', Path(folder) / 'Stems' / 'Drums.wav') if f.is_file()), None)
         if not f: raise Problem('The drum stem of this song is missing.')
-        q['notes'] = ear.drums(audio.load(f), {p: stem(song, p)[:, None] if p in song['parts'] else audio.load(f)[:, None] for p in DRUMS}, sens)[part]; q['notes'] = ear.tidy(q['notes'], song['bpm'], song['steady'], True)
+        x = audio.load(f)[:, None]; q['notes'] = drum_hits(x, {p: stem(song, p)[:, None] if p in song['parts'] else x for p in DRUMS}, sens, heard)[part]; q['notes'] = ear.tidy(q['notes'], song['bpm'], song['steady'], True)
     else:
         from . import fx
-        q['notes'] = fx.without(listen(part, stem(song, part), sens, song), song.get('slides', {}).get(part, []))
+        q['notes'] = fx.without(listen(part, stem(song, part), sens, song, heard), song.get('slides', {}).get(part, []))
     q['sens'] = sens; say(.7, 'Playing them'); renew(folder, song, part); refresh(folder, song); return dict(folder=str(folder))
 
 
@@ -250,8 +271,9 @@ def main(argv):
 
 def check():
     import torch                                                        # noqa: F401
-    from . import listen, split
-    if not split.MODEL.is_file(): raise Problem(f'The file {split.MODEL} is missing.')
+    from . import listen, split, ymt
+    for f in (split.MODEL, ymt.FILE, listen.FOLDER / 'votes.json'):
+        if not f.is_file(): raise Problem(f'The file {f} is missing.')
     for n in ('notes', 'drums', 'cut'):
         if not (listen.FOLDER / f'{n}.npz').is_file(): raise Problem(f'The file {listen.FOLDER / n}.npz is missing.')
     return dict(ytdlp=audio.tool('yt-dlp'), ffmpeg=audio.tool('ffmpeg'), songs=str(home()), card=torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'none, the processor does the work')

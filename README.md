@@ -17,7 +17,7 @@ Windows may warn about an unknown publisher, because the files are not signed. T
 ## Use
 1. Paste a YouTube, SoundCloud or Spotify link, or drop a file. A Spotify link only finds the name: choose the match from the list.
 2. Choose **In** and **Out** on the bar (or type the times), and for every track **WAV**, **MIDI** or both. Your choice of tracks is remembered. Press **Take it apart**.
-   On a GTX 1650 @@TIME@@. Without a card count on about 12 minutes for every minute of music. A short part is done much sooner.
+   On a GTX 1650 a beat of 1:53 took 2:07; longer when the card gets hot, because then it rests. @@CPU@@ A short part is done much sooner.
 3. **Original** and **New beat** switch the whole beat. **Loop** plays the best 4 or 8 bars; while it is on, the MIDI you drag is only that loop.
    **Original / New sound** in a row switches one part. The slider under it makes fewer or more notes.
 4. Click the sound's name for other sounds: the song's own drum, cleaned (also in `Own sounds`), your own, free ones from the net, Freesound, a copied link or a file.
@@ -35,7 +35,8 @@ Songs are saved in `Music\Beat Deconstructor`. `Sources.csv` in `New sounds` say
 Add your sample folders in `%LOCALAPPDATA%\Beat Deconstructor\engine\sound folders.txt`.
 
 ## Limits
-- MIDI is never perfect. Kick, snare and bass are strongest; percussion, soft pads and layered synths need fixing by hand.
+- MIDI is never perfect. Kick and snare are strongest; cymbals, open hats, percussion and full chords need fixing by hand. See the scores below.
+- Percussion is sometimes written where none was played.
 - Open and closed hats are sometimes mixed up (about 1 in 15 in tests). The new hat sound is one sound for both.
 - The new instruments play one sample over all notes, so far from its own note it sounds less natural.
 - The tempo can come out double or half (166 for 83). The notes still fit; use the BPM shown.
@@ -43,10 +44,28 @@ Add your sample folders in `%LOCALAPPDATA%\Beat Deconstructor\engine\sound folde
 - Use songs you have the rights to.
 - **The splitter model is not in this download.** Setup fetches it from its own page. Its makers state no licence, so use it for yourself and do not pass it on.
 
+## How good are the notes?
+Share of notes right, found and not invented together (F score, 1 = perfect, within 50 ms). Songs the networks never learned from and that were not used for any choice. Everything went through the splitter first.
+
+| | 24 full songs (Slakh2100) | 11 real drum recordings (MDB Drums) | 10 beats made for testing |
+|---|---|---|---|
+| Kick | .94 | .98 | .99 |
+| Snare | .85 | .84 | .98 |
+| Closed hat | .82 | .64 | .90 |
+| Open hat | .61 | .32 | .76 |
+| Crash and ride | .62 | .39 | .06 (only 8 hits) |
+| Percussion | .51 | .38 | .60 |
+| Bass | .47, or .80 when the octave is ignored | | .88 |
+| Chords and melody | .74 | | .75 |
+
+The bass of Slakh2100 often sounds an octave above its written MIDI, so the truth lies between the two numbers. On the same 24 songs the free tools dettato and ADT_STR were not better on any part, except dettato on the bass when the octave is ignored (.83). YourMT3+ alone is better on most parts of those 24 songs but much worse on beats. Paid programs were not compared.
+
 ## Parts from others
-Setup fetches: [BS-RoFormer SW](https://huggingface.co/enerjazzer/BS-ROFO-SW-Fixed) (no licence stated), PyTorch, NumPy, SciPy, [yt-dlp](https://github.com/yt-dlp/yt-dlp), [deno](https://github.com/denoland/deno) (MIT), [ffmpeg](https://github.com/yt-dlp/FFmpeg-Builds).
+Setup fetches: [BS-RoFormer SW](https://huggingface.co/enerjazzer/BS-ROFO-SW-Fixed) (no licence stated), PyTorch, NumPy, SciPy, [Transformers](https://github.com/huggingface/transformers) (Apache 2.0), [einops](https://github.com/arogozhnikov/einops) (MIT), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [deno](https://github.com/denoland/deno) (MIT), [ffmpeg](https://github.com/yt-dlp/FFmpeg-Builds).
 
 The listening networks were partly taught with [Slakh2100](https://zenodo.org/records/4599666) (Manilow, Wichern, Seetharaman, Le Roux, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). No sound of it is in this download.
+[YourMT3+](https://huggingface.co/spaces/mimbres/YourMT3) by Sungkyun Chang and others (Apache 2.0) listens along with our own networks. Its code is in `engine/beatdecon/yourmt3`, unchanged. Setup fetches its weights from our Releases page: the makers' own, with only the parts for training taken out.
+
 Inside: [JUCE 9](https://github.com/juce-framework/JUCE) (AGPL). The layout of `roformer.py` follows [Phil Wang's BS-RoFormer](https://github.com/lucidrains/BS-RoFormer) (MIT). The note and drum networks in `engine/beatdecon/ears` are our own. They learned from pieces made with own synths, FL Studio's sounds, [MuseScore_General](https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/) (MIT) and the [Surge synthesizer set](https://zenodo.org/records/4677097) by Turian et al. (CC BY 4.0). No sound of these is inside.
 The list of free sounds points to [VCSL](https://github.com/sgossner/VCSL) (CC0).
 

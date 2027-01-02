@@ -2,7 +2,7 @@
 param([string] $To = "$env:LOCALAPPDATA\Beat Deconstructor\engine", [switch] $Yes, [switch] $NoPlugin)
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-$uvVersion = '0.14.0'; $modelHash = '24e7d35ee9c64415673d3fd33e06a67cac2c103c5df6267ba1576459c775916e'
+$uvVersion = '0.14.0'
 $tmp = Join-Path $env:TEMP ('beatdecon-setup-' + [guid]::NewGuid().ToString('N'))
 
 function Get-Web($url, $file) { & curl.exe -fL --retry 3 --progress-bar -o $file $url; if ($LASTEXITCODE) { throw "Could not download $url" } }
@@ -10,6 +10,12 @@ function Get-Sum($file) { (Get-FileHash $file -Algorithm SHA256).Hash.ToLower() 
 function Test-Sum($file, $list, $name) {
     $line = Get-Content $list | Where-Object { ($_ -split '\s+\*?', 2)[1] -eq $name } | Select-Object -First 1
     if (-not $line -or (Get-Sum $file) -ne ($line -split '\s+')[0].ToLower()) { throw "$name did not arrive whole. Run Setup again." }
+}
+function Get-Model($url, $file, $sum) {
+    if ((Test-Path $file) -and (Get-Sum $file) -eq $sum) { return }
+    Get-Web $url "$file.part"
+    if ((Get-Sum "$file.part") -ne $sum) { Remove-Item "$file.part"; throw "$(Split-Path $file -Leaf) is not the tested model. Setup stopped." }
+    Move-Item "$file.part" $file -Force
 }
 # pip and not uv for the packages: a virus scanner can stop uv when it moves the big PyTorch folder
 function Invoke-Pip { & $python -I -m pip install --no-cache-dir --disable-pip-version-check --no-warn-script-location --resume-retries 5 --timeout 60 @args | Where-Object { $_ -match '^(Downloading|Successfully|ERROR)' } | ForEach-Object { Write-Host "  $($_ -replace '^(.{110}).*', '$1...')" }; if ($LASTEXITCODE) { throw 'A part could not be installed. Check the internet and run Setup again.' } }
@@ -19,7 +25,7 @@ try {
     $card = [bool] (Get-Command nvidia-smi.exe -ErrorAction SilentlyContinue)
     Write-Host "`nBeat Deconstructor setup`n"
     Write-Host "Folder: $To"
-    Write-Host ("Downloads about {0} GB from the makers' own pages: Python, PyTorch, yt-dlp, ffmpeg, deno and the BS-RoFormer SW splitter model." -f $(if ($card) { '4' } else { '1.5' }))
+    Write-Host ("Downloads about {0} GB from the makers' own pages: Python, PyTorch, yt-dlp, ffmpeg, deno, Transformers and the models BS-RoFormer SW and YourMT3+." -f $(if ($card) { '4' } else { '1.5' }))
     Write-Host 'The makers of the splitter model state no licence for it. Use it for yourself; do not sell it or pass it on.'
     Write-Host $(if ($card) { 'NVIDIA card found: it will be used when it has enough free memory.' } else { 'No NVIDIA card found: it works, but takes about 12 minutes for every minute of music.' })
     if (-not $Yes -and (Read-Host "`nContinue? (y/n)") -notmatch '^[yY]') { Write-Host 'Nothing was changed.'; exit 1 }
@@ -55,13 +61,9 @@ try {
         Expand-Archive "$tmp\deno.zip" "$To\bin\js" -Force
     }
 
-    Write-Host '4/5 Splitter model (700 MB)'
-    $model = "$To\models\BS-Rofo-SW-Fixed.ckpt"
-    if (-not (Test-Path $model) -or (Get-Sum $model) -ne $modelHash) {
-        Get-Web 'https://huggingface.co/enerjazzer/BS-ROFO-SW-Fixed/resolve/main/BS-Rofo-SW-Fixed.ckpt' "$model.part"
-        if ((Get-Sum "$model.part") -ne $modelHash) { Remove-Item "$model.part"; throw 'The splitter model is not the tested one. Setup stopped.' }
-        Move-Item "$model.part" $model -Force
-    }
+    Write-Host '4/5 The splitter model (700 MB) and YourMT3+, which writes down notes (190 MB)'
+    Get-Model 'https://huggingface.co/enerjazzer/BS-ROFO-SW-Fixed/resolve/main/BS-Rofo-SW-Fixed.ckpt' "$To\models\BS-Rofo-SW-Fixed.ckpt" '24e7d35ee9c64415673d3fd33e06a67cac2c103c5df6267ba1576459c775916e'
+    Get-Model 'https://github.com/studiomiguelrecords-stack/beat-deconstructor/releases/download/v3.0.0/yourmt3.pt' "$To\models\yourmt3.pt" '3191f74a74d8897beaf6470f1665cdb182969ba6d308eba7b1a78883c00be0bb'
 
     Write-Host '5/5 Check'
     $said = & $python -I "$To\run.py" check | Select-Object -Last 1

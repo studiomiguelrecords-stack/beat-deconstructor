@@ -16,7 +16,9 @@ def gently():
 
 def device(need):
     """The card if `need` bytes are free on it, else the processor."""
-    return 'cuda' if torch.cuda.is_available() and torch.cuda.mem_get_info()[0] > need else 'cpu'
+    if not torch.cuda.is_available(): return 'cpu'
+    if torch.cuda.mem_get_info()[0] <= need: torch.cuda.empty_cache()      # PyTorch keeps what the step before used: then the card only looks full
+    return 'cuda' if torch.cuda.mem_get_info()[0] > need else 'cpu'
 
 
 def heat():

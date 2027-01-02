@@ -1,4 +1,5 @@
-"""From stems to notes with the trained ears (ears.py), and the drum stem in four."""
+"""From stems to notes with the trained ears (ears.py) and the votes of YourMT3+ (ymt.py), and the drum stem in four."""
+import json
 from functools import lru_cache
 import numpy as np
 import torch
@@ -78,40 +79,58 @@ def _level(x, t, far=.05):
 def _need(base, sens): return float(np.clip(base + (.5 - sens) * .7, .08, .93))
 
 
-# How far to believe a note: a start, heard by YourMT3+, how sure our own ear is (alone, and when YourMT3+ hears it too), an overtone of a note YourMT3+ hears, height.
-# Fitted on real trackouts that are in no test (52 songs, 3,841 possible notes).
-BELIEF = [-1.8601, 3.8023, 0.9859, 0.4673, -0.3765, -0.0444]
+KIT = {35: 36, 36: 36, 37: 38, 38: 38, 39: 38, 40: 38, 42: 42, 44: 42, 46: 46, 49: 49, 51: 49, 52: 49, 53: 49, 55: 49, 57: 49, 59: 49}        # General MIDI drums in our six; the rest is percussion
 
 
-def sure(x):
-    """How sure our own ear is of a start and of a sounding note at every moment (mono, 44.1 kHz). None for silence."""
-    y = resample_poly(x, 1, 2).astype(np.float32); top = np.abs(y).max(initial=0)
-    return _hear('notes', y / top * .7, ears.RATE, ears.HOP) if top >= 1e-4 else None
+@lru_cache(None)
+def _votes(): return json.loads((FOLDER / 'votes.json').read_text('utf8'))
 
 
-def both(x, theirs, sens=.5, low=21, high=108):
-    """The notes of a stem from two ears: `theirs` from YourMT3+ (start, end, pitch, program) and our own, each note weighed by what both heard."""
-    o = sure(x)
-    if o is None: return []
-    fps = ears.FPS; r = int(np.ceil(.05 * fps)); all_ = [dict(t=a, end=b, pitch=k, by={'theirs'}) for a, b, k, _ in theirs]
-    for who, more in (('ours', notes(x, .5, heard=o)), ('faint', [dict(t=f / fps, end=f / fps + .1, pitch=k + ears.LOW) for f, k, _ in _tops(o[0], .2)])):
-        for q in more:
-            p = next((p for p in all_ if p['pitch'] == q['pitch'] and abs(p['t'] - q['t']) < .06), None)
-            if p is None: all_.append(dict(t=q['t'], end=q['end'], pitch=q['pitch'], by={who}))
-            else: p['by'].add(who)
-    first = [p for p in all_ if 'theirs' in p['by']]; out = []; need = _need(.5, sens)
+def agree(part, mine, theirs, sens=.5, alone=None):
+    """What several ears agree on. part: bass, other or a drum of NAMES. mine: what our own ear heard at sensitivity .5, alone: what it heard at `sens`.
+    theirs: YourMT3+ as {letter: [(start, end, pitch)]}, w on the whole song, s on the stem itself.
+    votes.json says for every mix of votes (O: our ear was sure, o: less sure) how often it was right, and whether to believe it.
+    If the others confirm less than `limit` of what our ear heard, they mishear this sound and our ear decides alone. All chosen on songs that are in no test."""
+    rule = _votes()[part]; table = rule['votes']; all_ = []; by = {}; alone = mine if alone is None else alone
+    for c, N in [('o', mine)] + [(c, [dict(t=a, end=b, pitch=k) for a, b, k in N]) for c, N in theirs.items()]:
+        for q in N:
+            have = lambda p: c in p['by'].lower(); near = [p for p in by.get(q['pitch'], ()) if abs(p['t'] - q['t']) <= .05]; p = min(near, key=lambda p: abs(p['t'] - q['t'])) if near else None
+            if p is None or have(p): p = dict(q, by=''); all_.append(p); by.setdefault(q['pitch'], []).append(p)
+            p['by'] += 'O' if c == 'o' and q['sure'] >= .6 else c
+    own = [len(p['by']) > 1 for p in all_ if 'o' in p['by'].lower()]; out = []
+    if own and np.mean(own) < rule['limit']: return [dict(q) for q in alone]
     for q in all_:
-        if not max(21, low) <= q['pitch'] <= min(108, high): continue
-        i = int(round(q['t'] * fps)); h = o[0][max(0, i - r):i + r + 1, q['pitch'] - ears.LOW]; h = float(np.clip(h.max(initial=0), .01, .99)); h = np.log(h / (1 - h)); y = 'theirs' in q['by']
-        over = not y and any(q['pitch'] - p['pitch'] in (12, 19, 24) and abs(p['t'] - q['t']) < .06 for p in first); p = 1 / (1 + np.exp(-np.dot(BELIEF, [1, y, h, y * h / 4, over, (q['pitch'] - 60) / 24])))
-        if p >= need: out.append(dict(t=float(q['t']), end=float(max(q['end'], q['t'] + .05)), pitch=q['pitch'], sure=round(float(np.clip(.2 + .8 * (p - need) / (1 - need), 0, 1)), 2)))
-    return _loud(sorted(out, key=lambda q: (q['t'], q['pitch'])), x)
+        share, yes = table.get(''.join(sorted(q.pop('by'))), (.5, 0))
+        if yes and share >= 1.8 * (.5 - sens) or not yes and sens > .5 and share >= 1 - sens: out.append(dict(q, sure=round(float(np.clip((share - .35) / .6, 0, 1)), 2)))
+    if sens > .5: out += [dict(q, sure=min(q['sure'], .3)) for q in alone if not any(p['pitch'] == q['pitch'] and abs(p['t'] - q['t']) <= .05 for p in all_)]
+    return sorted(out, key=lambda q: (q['t'], q['pitch']))
 
 
-def notes(x, sens=.5, single=False, low=21, high=108, heard=None):
-    """Notes of a stem (mono, 44.1 kHz) from our own ear. single: one voice, a new note ends the one before. heard: what sure() said."""
-    o = sure(x) if heard is None else heard
-    if o is None: return []
+def notes_of_all(part, x, theirs, sens=.5, **how):
+    """Notes of a stem (mono) from all ears. part: bass or other."""
+    out = agree(part, notes(x, .5, **how), theirs, sens, None if sens == .5 else notes(x, sens, **how))
+    for q, p in zip(out, out[1:] if part == 'bass' else ()):
+        if q['t'] + .03 < p['t'] < q['end']: q['end'] = p['t']             # a bass plays one note at a time
+    for q in out: q['end'] = max(q['end'], q['t'] + .05)
+    return _loud(out, x)
+
+
+def drums_of_all(x, four, theirs, sens=.5):
+    """Hits of the drum stem (mono) from all ears, by part. theirs: {letter: [(start, General MIDI drum)]}."""
+    mine = drums(x, four); alone = mine if sens == .5 else drums(x, four, sens); res = {g: [] for g in mine}; mono = {g: four[g].mean(1) for g in mine}
+    for c in NAMES:
+        g, k = GROUP[c], NOTE[c]; pick = lambda d: [q for q in d.get(g, ()) if q['pitch'] == k]; old = {q['t']: q['vel'] for q in pick(mine) + pick(alone)}
+        N = agree(c, pick(mine), {w: [(a, a + .1, k) for a, d in H if KIT.get(d, 47) == k] for w, H in theirs.items()}, sens, pick(alone))
+        v = np.array([_level(mono[g], q['t'], .03) for q in N]) + 1e-9; top = np.percentile(v, 90) if N else 1
+        for q, a in zip(N, v): q['vel'] = old.get(q['t'], int(np.clip(round(112 * (a / top) ** .6), 12, 127))); res[g].append(q)
+    return {g: sorted(N, key=lambda q: q['t']) for g, N in res.items()}
+
+
+def notes(x, sens=.5, single=False, low=21, high=108):
+    """Notes of a stem (mono, 44.1 kHz) from our own ear. single: one voice, a new note ends the one before."""
+    y = resample_poly(x, 1, 2).astype(np.float32); top = np.abs(y).max(initial=0)
+    if top < 1e-4: return []
+    o = _hear('notes', y / top * .7, ears.RATE, ears.HOP)
     need = _need(NEED['bass' if single else 'notes'], sens); S = o[1]; out = []; fps = ears.FPS; dur = len(x) / SR; found = [q for q in _tops(o[0], need) if low <= q[1] + ears.LOW <= high]
     if single:
         keep = []

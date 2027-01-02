@@ -1,4 +1,4 @@
-"""How well the plugin hears real music: every note and every hit of trackout parts whose songs were never learnt from (Slakh2100, CC BY 4.0).
+"""How well the plugin's own ear hears real music, without the votes of YourMT3+ (that one needs the whole song): every note and every hit of trackout parts whose songs were never learnt from (Slakh2100, CC BY 4.0).
     python tests/real_parts.py <folder> [notes=<weights.pt>] [drums=<weights.pt>] [only=notes|drums]          needs pretty_midi
 It uses the plugin's own code with its fixed settings. The answers are the MIDI as written, also where the sampler plays an octave away from it.
 Parts that were once left out (our ear did not hear them well, or they bend) count like all others, and have their own line."""

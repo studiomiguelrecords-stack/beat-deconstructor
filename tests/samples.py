@@ -18,7 +18,7 @@ if __name__ == '__main__':
     a = sys.argv[1:]; d = a[a.index('--splits') + 1]; hit = tot = wrong = gone = 0
     for sd in [int(s) for s in a if s.isdigit()]:
         st = {k: v.astype(np.float32) for k, v in np.load(f'{d}/{sd}.npz').items()}; ns = {p: listen.notes(st[p].mean(1)) for p in ('other', 'guitar', 'piano') if p in st}; got, left, _ = fx.samples(st, ns); wrong += len(got); gone += sum(len(ns[p]) - len(left[p]) for p in ns); said = [(q['kind'], round(q['t'], 1), round(q['seconds'], 1)) for q in got]
-        rng = np.random.default_rng(sd); put = {}
+        rng = np.random.default_rng(sd); put = {}; st.setdefault('other', np.zeros_like(st['drums']))
         for k, t in (('siren', 5.3), ('riser', 11.1), ('hit', 17.2), ('siren', 21.)):
             s = odd(k, rng); i = int(t * SR); room = st['other'][i:i + len(s)]; st['other'][i:i + len(s)] += s[:len(room), None]; put.setdefault(k, []).append(t)
         ns = {p: listen.notes(st[p].mean(1)) for p in ns}; got, left, _ = fx.samples(st, ns); all_t = [(q['kind'], t) for q in got for t in q['times']]; f = {k: sum(any(-.3 < z - t < (.7 if k == 'riser' else .3) for _, z in all_t) for t in v) for k, v in put.items()}; hit += sum(f.values()); tot += 4

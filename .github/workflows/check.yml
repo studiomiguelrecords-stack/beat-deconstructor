@@ -5,7 +5,7 @@ on:
   push:
     branches: [test-3]
 permissions:
-  contents: read
+  contents: write          # only to see the draft
 jobs:
   plugin:
     runs-on: windows-2022
@@ -38,6 +38,13 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - name: Before the release the YourMT3+ model only exists as a draft, which a new user cannot see
+        shell: powershell
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          curl.exe -fsIL -o NUL https://github.com/${{ github.repository }}/releases/download/v3.0.0/yourmt3.pt
+          if ($LASTEXITCODE) { New-Item -ItemType Directory -Force D:\engine\models | Out-Null; gh release download v3.0.0 -p yourmt3.pt -D D:\engine\models }
+          exit 0
       - name: Setup, as a new user runs it
         shell: powershell
         run: .\setup.ps1 -Yes -NoPlugin -To D:\engine

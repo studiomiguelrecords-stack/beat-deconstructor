@@ -39,7 +39,7 @@ taught only on pieces that `tools/school.py` makes, so every note is known. They
 **Effects are samples, not notes** (`fx.py`): sliding sounds, noise and lone shouts are found in the stems, cut out once however often they repeat, and their notes are left out of the MIDI.
 **A pitch meter checks the bass** (`settle` in `listen.py`): it puts right a wrong settled pitch, holds notes on and splits an 808 that is struck again. It hears about .1 s late, so starts stay with the ear.
 **Real trackouts** (`tools/trackouts.py`): Slakh2100 (Manilow et al., CC BY 4.0) is streamed and only a short piece of every part kept.
-**Tried and left out:** following a note's own envelope back to its start (worse on all three groups of test songs; only for fading sounds, with the beat grid as judge: no gain, it finds the wrong notes), YourMT3+ (worse on beats, bass weak), DrumSep (335 MB, slow, little better than version 2),
+**Tried and left out:** following a note's own envelope back to its start (worse on all three groups of test songs; only for fading sounds, with the beat grid as judge: no gain, it finds the wrong notes), DrumSep (335 MB, slow, little better than version 2),
 ByteDance's piano transcriber (.60 on mixed real parts against .84 for our ear; equal, .95, on pianos).
 **Meta's Stem Fission** (small, MIT) was measured on ten beats against BS-RoFormer SW, in dB: drums 19.8 to 19.4, bass 24.2 to 23.1, rest 17.9 to 16.8. Both mixed half and half: 20.3, 24.4, 17.8.
 The MIDI does not gain from it (kick .99 .99, snare .97 .98, hats .84 .82, percussion .57 .56, bass .98 .97, chords .83 .84 for the mix and ours), one beat of ten gets a bad rest, and it takes five times as long on a 4 GB card. So it stays out.
@@ -48,3 +48,30 @@ and looked better than it was: .80 instead of .67). `tests/real_parts.py` does i
 **Some basses in the trackouts sound an octave above their MIDI** (the sampler folds what is below its range). In the learning data `trackouts.py octaves` puts that right, by the partials alone.
 **Learned the hard way:** a GTX 16 card makes NaN of half precision, so listening runs in full precision. A softmax share that has sunk to nothing gets no signal from a loss on the sound:
 `teach_cut.py` also teaches who owns each spot. Long training heats a laptop: `Cool` in `teach.py` holds the card near 78 C.
+
+### Two ears that vote (2 January 2027)
+**Why:** on full songs YourMT3+ (Chang et al. 2024, Apache 2.0) hears far more than our networks, on beats far less. So both listen and vote (`agree` in `listen.py`, rules in `ears/votes.json`).
+A note can be heard by our ear (O: sure, o: less sure), by YourMT3+ in the whole song (w) and in the stem (s). For every mix of votes the table says whether to believe it.
+If YourMT3+ confirms too little of what our ear heard in a part, it mishears that sound and our ear decides alone.
+**Chosen on** 12 songs of Slakh2100, 12 of MDB Drums and 10 made beats; each source counts the same, and one with fewer than 100 true hits of a part has no say. Our own ear stays unless something else is clearly better (.005).
+The made beat of `tests/fresh_pc.py` showed that a first choice lost half of a soft bass and then kicks; that led to the limit and to the .005. So that beat is no independent test any more.
+**Scored once** on 24, 11 and 10 other songs; average of the sources (bass: note names on Slakh, since its samplers often sound an octave up):
+
+| | vote | our ear | YourMT3+ whole song | YourMT3+ stem |
+|---|---|---|---|---|
+| kick | .967 | .966 | .847 | .924 |
+| snare | .892 | .890 | .787 | .801 |
+| closed hat | .787 | .759 | .590 | .536 |
+| open hat | .560 | .425 | .349 | .299 |
+| crash | .505 | .067 | .566 | .527 |
+| percussion | .496 | .496 | .372 | .431 |
+| bass | .836 | .814 | .547 | .519 |
+| chords, melody | .748 | .650 | .604 | .666 |
+
+**Worse than our ear alone** on made beats: bass .88 (was .96), percussion .60 (.69), crash .06 (.67, 8 hits). **Worse than YourMT3+ alone** on crashes, and on the 24 Slakh songs by themselves on kick, snare, closed and open hat and percussion.
+**Rivals on the same 24 songs:** dettato (stem): kick .92, snare .67, closed .80, open .48, crash .43, percussion .06, bass .83 by note name, chords .71. ADT_STR (stem): .87, .83, .38, .07, .03, .19. Each with its own settings; its drum classes are put into our six.
+**Not compared:** paid programs (no legal free trial without an account), MuScriptor. **Not tested:** voices (our ear alone), songs with guitar and piano in stems of their own.
+**Tried and left out:** YourMT3+ on the song without drums (no gain, a quarter more time), a formula that weighs both ears (worse than voting), Basic Pitch (last in an earlier test).
+**The drum stem in four** measures 6 dB (kick), 9 (snare), 7 (hats) and 2 (percussion) on four made beats: good enough to hear each part, not clean.
+**Speed:** a beat of 1:53 takes 127 s on a GTX 1650: split 57, YourMT3+ 60.
+MDB Drums (Southall et al. 2017, CC BY-NC-SA) was only used to test; nothing of it is in this project.
