@@ -17,7 +17,7 @@ Windows may warn about an unknown publisher, because the files are not signed. T
 ## Use
 1. Paste a YouTube, SoundCloud or Spotify link, or drop a file. A Spotify link only finds the name: choose the match from the list.
 2. Choose **In** and **Out** on the bar (or type the times), and for every track **WAV**, **MIDI** or both. Your choice of tracks is remembered. Press **Take it apart**.
-   On a GTX 1650 a beat of 1:53 took 2:07; longer when the card gets hot, because then it rests. @@CPU@@ A short part is done much sooner.
+   On a GTX 1650 a beat of 1:53 took 2:07; longer when the card gets hot, because then it rests. Without a card count on 15 to 20 minutes for every minute of music. A short part is done much sooner.
 3. **Original** and **New beat** switch the whole beat. **Loop** plays the best 4 or 8 bars; while it is on, the MIDI you drag is only that loop.
    **Original / New sound** in a row switches one part. The slider under it makes fewer or more notes.
 4. Click the sound's name for other sounds: the song's own drum, cleaned (also in `Own sounds`), your own, free ones from the net, Freesound, a copied link or a file.
@@ -58,7 +58,7 @@ Share of notes right, found and not invented together (F score, 1 = perfect, wit
 | Bass | .47, or .80 when the octave is ignored | | .88 |
 | Chords and melody | .74 | | .75 |
 
-The bass of Slakh2100 often sounds an octave above its written MIDI, so the truth lies between the two numbers. On the same 24 songs the free tools dettato and ADT_STR were not better on any part, except dettato on the bass when the octave is ignored (.83). YourMT3+ alone is better on most parts of those 24 songs but much worse on beats. Paid programs were not compared.
+The bass of Slakh2100 often sounds an octave above its written MIDI, so the truth lies between the two numbers. On the same 24 songs the free tools dettato and ADT_STR were not better on any part, except dettato on the bass (.49, or .83 when the octave is ignored). YourMT3+ alone is better on nearly every part of those 24 songs, but much worse on beats. Paid programs were not compared.
 
 ## Parts from others
 Setup fetches: [BS-RoFormer SW](https://huggingface.co/enerjazzer/BS-ROFO-SW-Fixed) (no licence stated), PyTorch, NumPy, SciPy, [Transformers](https://github.com/huggingface/transformers) (Apache 2.0), [einops](https://github.com/arogozhnikov/einops) (MIT), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [deno](https://github.com/denoland/deno) (MIT), [ffmpeg](https://github.com/yt-dlp/FFmpeg-Builds).

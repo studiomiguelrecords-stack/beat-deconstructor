@@ -27,7 +27,7 @@ try {
     Write-Host "Folder: $To"
     Write-Host ("Downloads about {0} GB from the makers' own pages: Python, PyTorch, yt-dlp, ffmpeg, deno, Transformers and the models BS-RoFormer SW and YourMT3+." -f $(if ($card) { '4' } else { '1.5' }))
     Write-Host 'The makers of the splitter model state no licence for it. Use it for yourself; do not sell it or pass it on.'
-    Write-Host $(if ($card) { 'NVIDIA card found: it will be used when it has enough free memory.' } else { 'No NVIDIA card found: it works, but takes about 12 minutes for every minute of music.' })
+    Write-Host $(if ($card) { 'NVIDIA card found: it will be used when it has enough free memory.' } else { 'No NVIDIA card found: it works, but takes 15 to 20 minutes for every minute of music.' })
     if (-not $Yes -and (Read-Host "`nContinue? (y/n)") -notmatch '^[yY]') { Write-Host 'Nothing was changed.'; exit 1 }
     $drive = New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($To)); if (-not (Test-Path "$To\env") -and $drive.AvailableFreeSpace -lt 10GB) { throw 'Setup needs 10 GB of free space.' }
     New-Item -ItemType Directory -Force $tmp, "$To\bin", "$To\models" | Out-Null

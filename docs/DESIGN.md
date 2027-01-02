@@ -68,8 +68,8 @@ The made beat of `tests/fresh_pc.py` showed that a first choice lost half of a s
 | bass | .836 | .814 | .547 | .519 |
 | chords, melody | .748 | .650 | .604 | .666 |
 
-**Worse than our ear alone** on made beats: bass .88 (was .96), percussion .60 (.69), crash .06 (.67, 8 hits). **Worse than YourMT3+ alone** on crashes, and on the 24 Slakh songs by themselves on kick, snare, closed and open hat and percussion.
-**Rivals on the same 24 songs:** dettato (stem): kick .92, snare .67, closed .80, open .48, crash .43, percussion .06, bass .83 by note name, chords .71. ADT_STR (stem): .87, .83, .38, .07, .03, .19. Each with its own settings; its drum classes are put into our six.
+**Worse than our ear alone** on made beats: bass .88 (was .96), percussion .60 (.69), crash .06 (.67, 8 hits). **Worse than YourMT3+ alone** on crashes, and on the 24 Slakh songs by themselves on every part (chords .76 to .74, bass .85 to .80 by note name).
+**Rivals on the same 24 songs:** dettato (stem): kick .92, snare .67, closed .80, open .48, crash .43, percussion .06, bass .83 by note name (on the whole song .49 as written, ours .47), chords .71. ADT_STR (stem): .87, .83, .38, .07, .03, .19. Each with its own settings; its drum classes are put into our six.
 **Not compared:** paid programs (no legal free trial without an account), MuScriptor. **Not tested:** voices (our ear alone), songs with guitar and piano in stems of their own.
 **Tried and left out:** YourMT3+ on the song without drums (no gain, a quarter more time), a formula that weighs both ears (worse than voting), Basic Pitch (last in an earlier test).
 **The drum stem in four** measures 6 dB (kick), 9 (snare), 7 (hats) and 2 (percussion) on four made beats: good enough to hear each part, not clean.
