@@ -1,0 +1,15 @@
+songs heard 114 of 114, missing []
+whole songs 14
+  kick    before 0.982 now 0.982 (+0.000 to +0.000) | ours 0.976 YourMT3+ song 0.901 YourMT3+ stem 0.961 dettato stem 0.958 sister song 0.913 | true 4977
+  snare   before 0.860 now 0.833 (-0.047 to -0.009) | ours 0.819 YourMT3+ song 0.669 YourMT3+ stem 0.755 dettato stem 0.842 sister song 0.709 | true 3804
+  closed  before 0.680 now 0.680 (+0.000 to +0.000) | ours 0.690 YourMT3+ song 0.481 YourMT3+ stem 0.426 dettato stem 0.744 sister song 0.576 | true 5282
+  open    before 0.413 now 0.184 (-0.284 to -0.180) | ours 0.217 YourMT3+ song 0.185 YourMT3+ stem 0.152 dettato stem 0.595 sister song 0.313 | true 2172
+  crash   before 0.626 now 0.562 (-0.146 to +0.100) | ours 0.077 YourMT3+ song 0.382 YourMT3+ stem 0.462 dettato stem 0.661 sister song 0.503 | true 2105
+  perc    before 0.515 now 0.515 (+0.000 to +0.000) | ours 0.503 YourMT3+ song 0.351 YourMT3+ stem 0.429 dettato stem 0.297 sister song 0.329 | true 2359
+pieces 100
+  kick    before 0.961 now 0.961 (+0.000 to +0.000) | ours 0.966 YourMT3+ song 0.866 YourMT3+ stem 0.886 dettato stem 0.960 sister song 0.897 | true 10076
+  snare   before 0.834 now 0.823 (-0.027 to +0.002) | ours 0.817 YourMT3+ song 0.653 YourMT3+ stem 0.687 dettato stem 0.832 sister song 0.726 | true 6540
+  closed  before 0.796 now 0.796 (+0.000 to +0.000) | ours 0.779 YourMT3+ song 0.544 YourMT3+ stem 0.481 dettato stem 0.785 sister song 0.694 | true 13146
+  open    before 0.535 now 0.342 (-0.231 to -0.153) | ours 0.210 YourMT3+ song 0.302 YourMT3+ stem 0.271 dettato stem 0.639 sister song 0.476 | true 4174
+  crash   before 0.562 now 0.469 (-0.144 to -0.030) | ours 0.097 YourMT3+ song 0.293 YourMT3+ stem 0.347 dettato stem 0.516 sister song 0.402 | true 1502
+  perc    before 0.398 now 0.398 (+0.000 to +0.000) | ours 0.395 YourMT3+ song 0.244 YourMT3+ stem 0.283 dettato stem 0.134 sister song 0.298 | true 2547

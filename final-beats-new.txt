@@ -1,0 +1,29 @@
+loaded 40 [6]
+gathered 320
+crash ready 40 songs
+  before   F1 0.065  right 19 written 551 true 38
+  now      F1 0.093  right 18 written 350 true 38
+  only o   F1 0.438  right 14 written 26 true 38
+  only w   F1 0.030  right 8 written 492 true 38
+  only s   F1 0.021  right 7 written 630 true 38
+  only d   F1 0.076  right 17 written 412 true 38
+  only m   F1 0.055  right 18 written 622 true 38
+  gain, 90% range -0.008 to +0.070 | without any true hit: false hits before 280 now 217
+snare ready 40 songs
+  before   F1 0.920  right 1139 written 1257 true 1219
+  now      F1 0.968  right 1151 written 1158 true 1219
+  only o   F1 0.957  right 1189 written 1265 true 1219
+  only w   F1 0.577  right 711 written 1246 true 1219
+  only s   F1 0.482  right 476 written 758 true 1219
+  only d   F1 0.911  right 1112 written 1223 true 1219
+  only m   F1 0.752  right 1008 written 1463 true 1219
+  gain, 90% range +0.021 to +0.081 | without any true hit: false hits before 0 now 0
+open ready 40 songs
+  before   F1 0.618  right 329 written 669 true 395
+  now      F1 0.817  right 317 written 381 true 395
+  only o   F1 0.751  right 267 written 316 true 395
+  only w   F1 0.209  right 52 written 103 true 395
+  only s   F1 0.148  right 35 written 79 true 395
+  only d   F1 0.522  right 330 written 869 true 395
+  only m   F1 0.412  right 273 written 931 true 395
+  gain, 90% range +0.078 to +0.289 | without any true hit: false hits before 105 now 16
