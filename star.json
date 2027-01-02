@@ -1,0 +1,1057 @@
+{
+"source": "STAR Drums (Weber, Uhle, Mueller, Lang 2025), zenodo.org/records/15690078, audio under Creative Commons licences listed there",
+"parts": [
+[
+"https://zenodo.org/api/records/15690078/files/STAR_Drums_full.zip.part-aa/content",
+32212254720
+],
+[
+"https://zenodo.org/api/records/15690078/files/STAR_Drums_full.zip.part-ab/content",
+32212254720
+],
+[
+"https://zenodo.org/api/records/15690078/files/STAR_Drums_full.zip.part-ac/content",
+32212254720
+],
+[
+"https://zenodo.org/api/records/15690078/files/STAR_Drums_full.zip.part-ad/content",
+32212254720
+],
+[
+"https://zenodo.org/api/records/15690078/files/STAR_Drums_full.zip.part-ae/content",
+32212254720
+],
+[
+"https://zenodo.org/api/records/15690078/files/STAR_Drums_full.zip.part-af/content",
+20066733472
+]
+],
+"songs": [
+{
+"id": 0,
+"name": "STAR_publication/data/test/audio/mix/A_Classic_Education__NightOwl_mix_stadium_kit_full.flac",
+"method": 0,
+"packed": 16598749,
+"size": 16598749,
+"at": 70410844,
+"crc": 4073602055
+},
+{
+"id": 1,
+"name": "STAR_publication/data/test/audio/mix/Alexander_Ross__Velvet_Curtain_mix_ar_70s_tight_kit_full.flac",
+"method": 8,
+"packed": 47503916,
+"size": 47505182,
+"at": 296854,
+"crc": 181662892
+},
+{
+"id": 2,
+"name": "STAR_publication/data/test/audio/mix/Auctioneer__Our_Future_Faces_mix_garage_kit_lite.flac",
+"method": 0,
+"packed": 22609826,
+"size": 22609826,
+"at": 47800898,
+"crc": 3606796331
+},
+{
+"id": 3,
+"name": "STAR_publication/data/test/audio/mix/Dreamers_Of_The_Ghetto__Heavy_Love_mix_ar_60s_late_kit_full.flac",
+"method": 0,
+"packed": 30945178,
+"size": 30945178,
+"at": 87009715,
+"crc": 3190659217
+},
+{
+"id": 4,
+"name": "STAR_publication/data/test/audio/mix/Faces_On_Film__Waiting_For_Ga_mix_ar_80s_chrome_kit_full.flac",
+"method": 0,
+"packed": 27976387,
+"size": 27976387,
+"at": 117955024,
+"crc": 2133990775
+},
+{
+"id": 5,
+"name": "STAR_publication/data/test/audio/mix/Helado_Negro__Mitad_Del_Mundo_mix_session_kit_full.flac",
+"method": 0,
+"packed": 18186777,
+"size": 18186777,
+"at": 145931539,
+"crc": 4108305156
+},
+{
+"id": 6,
+"name": "STAR_publication/data/test/audio/mix/Hezekiah_Jones__Borrowed_Heart_mix_stadium_kit_full.flac",
+"method": 0,
+"packed": 25073609,
+"size": 25073609,
+"at": 164118438,
+"crc": 537629480
+},
+{
+"id": 7,
+"name": "STAR_publication/data/test/audio/mix/Lushlife__Toynbee_Suite_mix_going_deeper_kit_full.flac",
+"method": 0,
+"packed": 54645688,
+"size": 54645688,
+"at": 189192170,
+"crc": 2190042095
+},
+{
+"id": 8,
+"name": "STAR_publication/data/test/audio/mix/Meaxic__You_Listen_mix_ar_80s_black_kit_full.flac",
+"method": 8,
+"packed": 44144155,
+"size": 44151191,
+"at": 243837979,
+"crc": 2718069412
+},
+{
+"id": 9,
+"name": "STAR_publication/data/test/audio/mix/Music_Delta__Country2_mix_stadium_kit_full.flac",
+"method": 0,
+"packed": 1867135,
+"size": 1867135,
+"at": 302971333,
+"crc": 959409841
+},
+{
+"id": 10,
+"name": "STAR_publication/data/test/audio/mix/Night_Panther__Fire_mix_ar_vintage_ivory_kit_full.flac",
+"method": 0,
+"packed": 21941528,
+"size": 21941528,
+"at": 341923287,
+"crc": 3457138675
+},
+{
+"id": 11,
+"name": "STAR_publication/data/test/audio/mix/Snowmine__Curfews_mix_ar_modern_white_kit_full.flac",
+"method": 0,
+"packed": 28925460,
+"size": 28925460,
+"at": 363864936,
+"crc": 1868219616
+},
+{
+"id": 12,
+"name": "STAR_publication/data/test/audio/mix/The_Districts__Vermont_mix_ar_60s_late_kit_full.flac",
+"method": 0,
+"packed": 22306944,
+"size": 22306944,
+"at": 392790514,
+"crc": 1330957830
+},
+{
+"id": 13,
+"name": "STAR_publication/data/test/audio/mix/The_Easton_Ellises__Falcon_69_mix_ar_80s_chrome_kit_full.flac",
+"method": 8,
+"packed": 24913290,
+"size": 24941893,
+"at": 415097577,
+"crc": 4102963597
+},
+{
+"id": 14,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0047_mix_ar_vintage_ivory_kit_full.flac",
+"method": 0,
+"packed": 6098658,
+"size": 6098658,
+"at": 2399796535,
+"crc": 818623179
+},
+{
+"id": 15,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0053_mix_garage_kit_lite.flac",
+"method": 0,
+"packed": 7121821,
+"size": 7121821,
+"at": 2439422557,
+"crc": 707037593
+},
+{
+"id": 16,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0172_mix_stadium_kit_full.flac",
+"method": 8,
+"packed": 3962392,
+"size": 3962925,
+"at": 3124618196,
+"crc": 2728905844
+},
+{
+"id": 17,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0246_mix_909_detailed_kit_full.flac",
+"method": 0,
+"packed": 6654671,
+"size": 6654671,
+"at": 3556571646,
+"crc": 1076885149
+},
+{
+"id": 18,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0277_mix_dance_one_kit_full.flac",
+"method": 0,
+"packed": 5920351,
+"size": 5920351,
+"at": 3744332617,
+"crc": 3271288725
+},
+{
+"id": 19,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0293_mix_elektro_500_kit_full.flac",
+"method": 0,
+"packed": 4996525,
+"size": 4996525,
+"at": 3839646275,
+"crc": 3981347403
+},
+{
+"id": 20,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0473_mix_ar_vintage_ebony_kit_full.flac",
+"method": 0,
+"packed": 5049933,
+"size": 5049933,
+"at": 4968387959,
+"crc": 1402511530
+},
+{
+"id": 21,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0490_mix_stadium_kit_full.flac",
+"method": 0,
+"packed": 5941142,
+"size": 5941142,
+"at": 5069862184,
+"crc": 900322937
+},
+{
+"id": 22,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0535_mix_in_da_house_kit_full.flac",
+"method": 0,
+"packed": 6425913,
+"size": 6425913,
+"at": 5313606208,
+"crc": 3728604851
+},
+{
+"id": 23,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0598_mix_garage_kit_lite.flac",
+"method": 0,
+"packed": 7787147,
+"size": 7787147,
+"at": 5723870789,
+"crc": 3776793464
+},
+{
+"id": 24,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0609_mix_in_da_house_kit_full.flac",
+"method": 0,
+"packed": 5987316,
+"size": 5987316,
+"at": 5800991738,
+"crc": 3807552201
+},
+{
+"id": 25,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0639_mix_909_detailed_kit_full.flac",
+"method": 0,
+"packed": 6458169,
+"size": 6458169,
+"at": 5987599353,
+"crc": 333519242
+},
+{
+"id": 26,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0656_mix_dance_one_kit_full.flac",
+"method": 0,
+"packed": 5080054,
+"size": 5080054,
+"at": 6095832698,
+"crc": 2088716998
+},
+{
+"id": 27,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0675_mix_elektro_500_kit_full.flac",
+"method": 0,
+"packed": 6332208,
+"size": 6332208,
+"at": 6208154036,
+"crc": 141368299
+},
+{
+"id": 28,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0717_mix_session_kit_full.flac",
+"method": 0,
+"packed": 5495420,
+"size": 5495420,
+"at": 6450737162,
+"crc": 968863172
+},
+{
+"id": 29,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0739_mix_stadium_kit_full.flac",
+"method": 0,
+"packed": 5255324,
+"size": 5255324,
+"at": 6571179056,
+"crc": 4139817388
+},
+{
+"id": 30,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0808_mix_ar_vintage_ebony_kit_full.flac",
+"method": 0,
+"packed": 5195388,
+"size": 5195388,
+"at": 6965697711,
+"crc": 3687390784
+},
+{
+"id": 31,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0838_mix_ar_80s_chrome_kit_full.flac",
+"method": 8,
+"packed": 5263517,
+"size": 5264933,
+"at": 7141631376,
+"crc": 998262481
+},
+{
+"id": 32,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_0881_mix_ar_vintage_ivory_kit_full.flac",
+"method": 0,
+"packed": 6271654,
+"size": 6271654,
+"at": 7415430647,
+"crc": 324319805
+},
+{
+"id": 33,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_1026_mix_ar_60s_early_kit_full.flac",
+"method": 0,
+"packed": 5048689,
+"size": 5048689,
+"at": 8316024818,
+"crc": 1037222600
+},
+{
+"id": 34,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_1096_mix_going_deeper_kit_full.flac",
+"method": 0,
+"packed": 5507099,
+"size": 5507099,
+"at": 8754549377,
+"crc": 2719836481
+},
+{
+"id": 35,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_1106_mix_ar_80s_black_kit_full.flac",
+"method": 0,
+"packed": 7216755,
+"size": 7216755,
+"at": 8820395978,
+"crc": 3872521661
+},
+{
+"id": 36,
+"name": "STAR_publication/data/training/ismir04/audio/mix/ismir_1133_mix_ar_modern_white_kit_full.flac",
+"method": 8,
+"packed": 3893542,
+"size": 3904251,
+"at": 8988502337,
+"crc": 2581845823
+},
+{
+"id": 37,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1009559_mix_dance_one_kit_full.flac",
+"method": 0,
+"packed": 6042871,
+"size": 6042871,
+"at": 34368341913,
+"crc": 3840987458
+},
+{
+"id": 38,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1011674_mix_elektro_500_kit_full.flac",
+"method": 0,
+"packed": 6911678,
+"size": 6911678,
+"at": 34396173515,
+"crc": 2063943883
+},
+{
+"id": 39,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1012596_mix_909_detailed_kit_full.flac",
+"method": 0,
+"packed": 7627385,
+"size": 7627385,
+"at": 34483146204,
+"crc": 2230595780
+},
+{
+"id": 40,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1013134_mix_session_kit_full.flac",
+"method": 0,
+"packed": 7813062,
+"size": 7813062,
+"at": 34532661418,
+"crc": 336692944
+},
+{
+"id": 41,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1028798_mix_ar_70s_open_kit_full.flac",
+"method": 0,
+"packed": 6110560,
+"size": 6110560,
+"at": 34886912631,
+"crc": 3093083087
+},
+{
+"id": 42,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1037325_mix_elektro_500_kit_full.flac",
+"method": 0,
+"packed": 6101619,
+"size": 6101619,
+"at": 35524845203,
+"crc": 969123796
+},
+{
+"id": 43,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1040555_mix_ar_50s_spring_kit_full.flac",
+"method": 0,
+"packed": 6718372,
+"size": 6718372,
+"at": 35702493363,
+"crc": 3400673420
+},
+{
+"id": 44,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1055021_mix_ar_70s_tight_kit_full.flac",
+"method": 0,
+"packed": 6668190,
+"size": 6668190,
+"at": 36210506460,
+"crc": 4056837763
+},
+{
+"id": 45,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1068572_mix_ar_60s_early_kit_full.flac",
+"method": 0,
+"packed": 5786658,
+"size": 5786658,
+"at": 37235486750,
+"crc": 474947947
+},
+{
+"id": 46,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1075927_mix_909_detailed_kit_full.flac",
+"method": 0,
+"packed": 6144393,
+"size": 6144393,
+"at": 37628670405,
+"crc": 493737408
+},
+{
+"id": 47,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1076594_mix_elektro_500_kit_full.flac",
+"method": 0,
+"packed": 6934650,
+"size": 6934650,
+"at": 37703581683,
+"crc": 3277157211
+},
+{
+"id": 48,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1078470_mix_ar_60s_early_kit_full.flac",
+"method": 0,
+"packed": 6720623,
+"size": 6720623,
+"at": 38068899857,
+"crc": 2466424059
+},
+{
+"id": 49,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1078706_mix_ar_70s_open_kit_full.flac",
+"method": 0,
+"packed": 6347537,
+"size": 6347537,
+"at": 38235744513,
+"crc": 308023227
+},
+{
+"id": 50,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1082754_mix_ar_80s_black_kit_full.flac",
+"method": 8,
+"packed": 4025561,
+"size": 4030307,
+"at": 38570423645,
+"crc": 2459453301
+},
+{
+"id": 51,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1089262_mix_ar_60s_early_kit_full.flac",
+"method": 0,
+"packed": 4749982,
+"size": 4749982,
+"at": 39341728620,
+"crc": 3890268912
+},
+{
+"id": 52,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1090979_mix_ar_50s_autumn_kit_full.flac",
+"method": 0,
+"packed": 5384341,
+"size": 5384341,
+"at": 39447811796,
+"crc": 3066826888
+},
+{
+"id": 53,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1094518_mix_ar_70s_tight_kit_full.flac",
+"method": 0,
+"packed": 6985080,
+"size": 6985080,
+"at": 39972308316,
+"crc": 1342786568
+},
+{
+"id": 54,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1095025_mix_ar_70s_tight_kit_full.flac",
+"method": 0,
+"packed": 6602074,
+"size": 6602074,
+"at": 40075862988,
+"crc": 2195139243
+},
+{
+"id": 55,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1098423_mix_ar_70s_open_kit_full.flac",
+"method": 0,
+"packed": 5719740,
+"size": 5719740,
+"at": 40392989621,
+"crc": 1687639020
+},
+{
+"id": 56,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1100443_mix_ar_50s_spring_kit_full.flac",
+"method": 0,
+"packed": 6864984,
+"size": 6864984,
+"at": 40459751649,
+"crc": 4253162002
+},
+{
+"id": 57,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1108286_mix_in_da_house_kit_full.flac",
+"method": 0,
+"packed": 5315158,
+"size": 5315158,
+"at": 40858239180,
+"crc": 3110340659
+},
+{
+"id": 58,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1109776_mix_going_deeper_kit_full.flac",
+"method": 0,
+"packed": 7070420,
+"size": 7070420,
+"at": 40947391588,
+"crc": 3939920916
+},
+{
+"id": 59,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1125488_mix_ar_vintage_ebony_kit_full.flac",
+"method": 8,
+"packed": 6175582,
+"size": 6175796,
+"at": 43094635705,
+"crc": 1651704590
+},
+{
+"id": 60,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1133554_mix_stadium_kit_full.flac",
+"method": 0,
+"packed": 6334602,
+"size": 6334602,
+"at": 44125161034,
+"crc": 718215329
+},
+{
+"id": 61,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1138686_mix_session_kit_full.flac",
+"method": 0,
+"packed": 6118371,
+"size": 6118371,
+"at": 44857767027,
+"crc": 2754293098
+},
+{
+"id": 62,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1144134_mix_ar_50s_autumn_kit_full.flac",
+"method": 0,
+"packed": 7210431,
+"size": 7210431,
+"at": 45166680870,
+"crc": 3370879277
+},
+{
+"id": 63,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1147268_mix_ar_vintage_ebony_kit_full.flac",
+"method": 0,
+"packed": 5887521,
+"size": 5887521,
+"at": 45297464471,
+"crc": 3024969474
+},
+{
+"id": 64,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1159951_mix_ar_70s_tight_kit_full.flac",
+"method": 0,
+"packed": 4472603,
+"size": 4472603,
+"at": 46360076932,
+"crc": 678361074
+},
+{
+"id": 65,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1162036_mix_ar_vintage_ebony_kit_full.flac",
+"method": 0,
+"packed": 5779095,
+"size": 5779095,
+"at": 46627391740,
+"crc": 1754669000
+},
+{
+"id": 66,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1168251_mix_ar_modern_white_kit_full.flac",
+"method": 0,
+"packed": 7058795,
+"size": 7058795,
+"at": 47092129097,
+"crc": 80624446
+},
+{
+"id": 67,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1169581_mix_ar_70s_open_kit_full.flac",
+"method": 0,
+"packed": 6019936,
+"size": 6019936,
+"at": 47261875631,
+"crc": 433890767
+},
+{
+"id": 68,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1194312_mix_ar_50s_spring_kit_full.flac",
+"method": 0,
+"packed": 6752203,
+"size": 6752203,
+"at": 47927056680,
+"crc": 3526492671
+},
+{
+"id": 69,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1236407_mix_ar_50s_autumn_kit_full.flac",
+"method": 0,
+"packed": 6637770,
+"size": 6637770,
+"at": 48312265787,
+"crc": 2697958608
+},
+{
+"id": 70,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1329942_mix_ar_modern_sparkle_kit_full.flac",
+"method": 0,
+"packed": 6473269,
+"size": 6473269,
+"at": 49538957223,
+"crc": 3112131353
+},
+{
+"id": 71,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1339386_mix_ar_70s_open_kit_full.flac",
+"method": 0,
+"packed": 6403098,
+"size": 6403098,
+"at": 49780795418,
+"crc": 611647833
+},
+{
+"id": 72,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1339667_mix_ar_70s_tight_kit_full.flac",
+"method": 0,
+"packed": 7053440,
+"size": 7053440,
+"at": 49898917735,
+"crc": 3751679154
+},
+{
+"id": 73,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1355266_mix_in_da_house_kit_full.flac",
+"method": 0,
+"packed": 7030912,
+"size": 7030912,
+"at": 50421290622,
+"crc": 2908288331
+},
+{
+"id": 74,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1361238_mix_stadium_kit_full.flac",
+"method": 0,
+"packed": 6728076,
+"size": 6728076,
+"at": 50550793566,
+"crc": 610213073
+},
+{
+"id": 75,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1364622_mix_going_deeper_kit_full.flac",
+"method": 0,
+"packed": 5360199,
+"size": 5360199,
+"at": 50683383790,
+"crc": 4204975898
+},
+{
+"id": 76,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1364623_mix_elektro_500_kit_full.flac",
+"method": 0,
+"packed": 7332520,
+"size": 7332520,
+"at": 50688744110,
+"crc": 3049181750
+},
+{
+"id": 77,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/139602_mix_stadium_kit_full.flac",
+"method": 0,
+"packed": 7697436,
+"size": 7697436,
+"at": 51934642432,
+"crc": 3964264777
+},
+{
+"id": 78,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1416237_mix_session_kit_full.flac",
+"method": 8,
+"packed": 5098235,
+"size": 5100553,
+"at": 52295906494,
+"crc": 1190625369
+},
+{
+"id": 79,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1420437_mix_stadium_kit_full.flac",
+"method": 0,
+"packed": 6468596,
+"size": 6468596,
+"at": 52649090741,
+"crc": 121103089
+},
+{
+"id": 80,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1420451_mix_ar_vintage_ivory_kit_full.flac",
+"method": 0,
+"packed": 5313176,
+"size": 5313176,
+"at": 52741275687,
+"crc": 2715533471
+},
+{
+"id": 81,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1420458_mix_ar_vintage_ivory_kit_full.flac",
+"method": 0,
+"packed": 5813017,
+"size": 5813017,
+"at": 52784030310,
+"crc": 3683404361
+},
+{
+"id": 82,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1420472_mix_session_kit_full.flac",
+"method": 0,
+"packed": 7088617,
+"size": 7088617,
+"at": 52874051951,
+"crc": 2077605534
+},
+{
+"id": 83,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1420549_mix_ar_70s_tight_kit_full.flac",
+"method": 0,
+"packed": 6471405,
+"size": 6471405,
+"at": 53344305257,
+"crc": 1967336069
+},
+{
+"id": 84,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1420582_mix_ar_80s_chrome_kit_full.flac",
+"method": 0,
+"packed": 6980806,
+"size": 6980806,
+"at": 53547566451,
+"crc": 1194633372
+},
+{
+"id": 85,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1420595_mix_ar_50s_autumn_kit_full.flac",
+"method": 0,
+"packed": 6559080,
+"size": 6559080,
+"at": 53604278487,
+"crc": 2614813347
+},
+{
+"id": 86,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1420661_mix_session_kit_full.flac",
+"method": 0,
+"packed": 5937681,
+"size": 5937681,
+"at": 53771025982,
+"crc": 768195726
+},
+{
+"id": 87,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1420680_mix_ar_60s_late_kit_full.flac",
+"method": 0,
+"packed": 7077539,
+"size": 7077539,
+"at": 53882962027,
+"crc": 2215193901
+},
+{
+"id": 88,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/1420692_mix_ar_70s_tight_kit_full.flac",
+"method": 0,
+"packed": 6514490,
+"size": 6514490,
+"at": 53958042138,
+"crc": 2296517333
+},
+{
+"id": 89,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/189369_mix_dance_one_kit_full.flac",
+"method": 8,
+"packed": 4328561,
+"size": 4351210,
+"at": 54413408896,
+"crc": 240934090
+},
+{
+"id": 90,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/19204_mix_garage_kit_lite.flac",
+"method": 0,
+"packed": 7523947,
+"size": 7523947,
+"at": 54460452110,
+"crc": 3542778787
+},
+{
+"id": 91,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/209016_mix_ar_70s_tight_kit_full.flac",
+"method": 0,
+"packed": 7212900,
+"size": 7212900,
+"at": 54642740328,
+"crc": 3956563604
+},
+{
+"id": 92,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/417217_mix_ar_80s_chrome_kit_full.flac",
+"method": 0,
+"packed": 7317066,
+"size": 7317066,
+"at": 56560041721,
+"crc": 2045463685
+},
+{
+"id": 93,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/433650_mix_stadium_kit_full.flac",
+"method": 0,
+"packed": 5131051,
+"size": 5131051,
+"at": 56752215549,
+"crc": 3443633540
+},
+{
+"id": 94,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/571472_mix_ar_80s_chrome_kit_full.flac",
+"method": 0,
+"packed": 6259016,
+"size": 6259016,
+"at": 57733409446,
+"crc": 376125498
+},
+{
+"id": 95,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/585157_mix_ar_80s_black_kit_full.flac",
+"method": 8,
+"packed": 6867351,
+"size": 6867431,
+"at": 58002944284,
+"crc": 521890506
+},
+{
+"id": 96,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/647256_mix_session_kit_full.flac",
+"method": 0,
+"packed": 8356130,
+"size": 8356130,
+"at": 58551235190,
+"crc": 1663916900
+},
+{
+"id": 97,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/647525_mix_going_deeper_kit_full.flac",
+"method": 0,
+"packed": 6520601,
+"size": 6520601,
+"at": 58605400229,
+"crc": 1073578516
+},
+{
+"id": 98,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/647559_mix_909_detailed_kit_full.flac",
+"method": 0,
+"packed": 6205279,
+"size": 6205279,
+"at": 58703092963,
+"crc": 3441146047
+},
+{
+"id": 99,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/676644_mix_ar_vintage_ebony_kit_full.flac",
+"method": 0,
+"packed": 4659967,
+"size": 4659967,
+"at": 59129994127,
+"crc": 1872605143
+},
+{
+"id": 100,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/679018_mix_session_kit_full.flac",
+"method": 0,
+"packed": 6948238,
+"size": 6948238,
+"at": 59142231580,
+"crc": 1232313377
+},
+{
+"id": 101,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/711263_mix_ar_60s_late_kit_full.flac",
+"method": 0,
+"packed": 5923453,
+"size": 5923453,
+"at": 59465302459,
+"crc": 4039732907
+},
+{
+"id": 102,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/757533_mix_909_detailed_kit_full.flac",
+"method": 0,
+"packed": 6340426,
+"size": 6340426,
+"at": 59855223784,
+"crc": 4096346347
+},
+{
+"id": 103,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/768513_mix_dance_one_kit_full.flac",
+"method": 8,
+"packed": 4201784,
+"size": 4209821,
+"at": 60273647041,
+"crc": 2730546844
+},
+{
+"id": 104,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/78731_mix_ar_70s_tight_kit_full.flac",
+"method": 0,
+"packed": 7013500,
+"size": 7013500,
+"at": 60788483850,
+"crc": 3812540171
+},
+{
+"id": 105,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/796007_mix_going_deeper_kit_full.flac",
+"method": 0,
+"packed": 8235879,
+"size": 8235879,
+"at": 60945897456,
+"crc": 3161564804
+},
+{
+"id": 106,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/808511_mix_session_kit_full.flac",
+"method": 0,
+"packed": 7810044,
+"size": 7810044,
+"at": 61363540127,
+"crc": 3426444178
+},
+{
+"id": 107,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/838395_mix_ar_70s_open_kit_full.flac",
+"method": 0,
+"packed": 6888543,
+"size": 6888543,
+"at": 61616029869,
+"crc": 1012369437
+},
+{
+"id": 108,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/839521_mix_stadium_kit_full.flac",
+"method": 0,
+"packed": 6556228,
+"size": 6556228,
+"at": 61671788884,
+"crc": 1193336500
+},
+{
+"id": 109,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/915280_mix_dance_one_kit_full.flac",
+"method": 0,
+"packed": 5449437,
+"size": 5449437,
+"at": 62700983323,
+"crc": 2997100734
+},
+{
+"id": 110,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/935826_mix_session_kit_full.flac",
+"method": 0,
+"packed": 7246559,
+"size": 7246559,
+"at": 63135024009,
+"crc": 2958698369
+},
+{
+"id": 111,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/950826_mix_garage_kit_lite.flac",
+"method": 0,
+"packed": 7493334,
+"size": 7493334,
+"at": 63546124285,
+"crc": 506789240
+},
+{
+"id": 112,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/976814_mix_ar_60s_late_kit_full.flac",
+"method": 0,
+"packed": 6707545,
+"size": 6707545,
+"at": 64104010822,
+"crc": 4086400912
+},
+{
+"id": 113,
+"name": "STAR_publication/data/training/mtg-jamendo/audio/mix/989879_mix_ar_modern_sparkle_kit_full.flac",
+"method": 0,
+"packed": 7198105,
+"size": 7198105,
+"at": 64457660937,
+"crc": 1549077011
+}
+]
+}

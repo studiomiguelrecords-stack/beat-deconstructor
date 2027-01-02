@@ -1,0 +1,25 @@
+name: new songs
+on:
+  push:
+    branches: [bench]
+    paths: [.github/workflows/star.yml]
+permissions:
+  contents: read
+jobs:
+  hear:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        k: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash star_setup.sh cpu env
+      - run: k=${{ matrix.k }}; env/bin/python -u star_cloud.py run app out 1 $((113-k)),$((93-k)),$((73-k)),$((53-k)),$((33-k))
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "star-${{ matrix.k }}", path: "out/*.json", retention-days: 7}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "stems-${{ matrix.k }}", path: "out/stems", retention-days: 2, compression-level: 0}
