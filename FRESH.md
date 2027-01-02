@@ -7,3 +7,4 @@
 - **Counting:** hits of the same drum closer than 30 ms are one hit (a snare and a clap together, say), in the answers as in what the ears write. `score_star.py` holds the whole count and was written before any song was scored.
 - **Put off:** two more networks, ADTOF and DrumUNet, are not tried yet. If they are, they get other songs of the 5935 that were not drawn.
 - **Heard twice:** the same song on a card and on a processor gives slightly different numbers. Counted is GitHub's copy (processor), for every song it has; only where it has none, the copy of Kaggle, Colab or the user's PC. Decided before any STAR song was scored.
+- **GitHub stopped early (2 January 2027, 21:40, before any STAR song was scored):** it was far slower than Kaggle on the whole songs, which Kaggle had finished. Songs that GitHub had not finished count with the copy of Kaggle, Colab or the user's PC, in that order.
